@@ -137,4 +137,3 @@ textarea.codes { font-family: ui-monospace, Menlo, Consolas, monospace; letter-s
 .inspector { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .cross { overflow-x: auto; margin-top: 6px; }
 .cross svg { display: block; }
-#repeatView svg { cursor: crosshair; }

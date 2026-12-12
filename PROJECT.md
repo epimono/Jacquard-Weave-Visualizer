@@ -177,7 +177,7 @@ All colours pass through `normHex` (parse → re-serialise), so no markup can re
 
 ### Visual effects (added 2026-12-12)
 All settings live in the **Look** card (side, light, texture, pick spacing, view from afar) or under
-the unit (overlay); hover works in both windows.
+the unit (overlay); hover works in the unit window.
 - **Side** (`state.side`): the back is the face mirrored left↔right with every crossing
   swapped (`Brocade.backView`), the warp colour order mirrored after widening to
   lcm(W, warp-order length). It applies to the ground alone and to brocade (replaces the old
@@ -199,7 +199,7 @@ the unit (overlay); hover works in both windows.
   the diagonal with a left→right copy of the weft gradient. Under-yarns stay gradients.
 - **Pick spacing** (`state.weftSpacing`, 50–200 %, repeat window only): the whole cloth group is
   scaled `scale(1 k)`, so picks (and the weft yarns) get taller; borders use
-  `vector-effect: non-scaling-stroke`. Hover maps y through k.
+  `vector-effect: non-scaling-stroke`.
 - **View from afar** (`state.distance`, 0–100): CSS `blur(d/100 · repeatCell · 1.6 px)` on the repeat
   SVG, clipped with `clip-path: inset(0)`; screen only, not exported.
 - **Overlays** (`state.overlay`, unit window, on the displayed matrix): *float lengths* — each
@@ -212,8 +212,9 @@ the unit (overlay); hover works in both windows.
   one hue per family, the weft-faced twin hatched (satin/sateen blue, 3/1·1/3 orange, 2/1·1/2
   aqua, 2/2 twill yellow, plain magenta, basket green); legend lists % of cells. Cached per
   matrix; ~1.5 s at 256 × 960, instant at typical sizes.
-- **Hover**: the pick and end under the pointer are outlined in the unit and highlighted across
-  the whole repeat (DOM `g.hover-hl` added after drawing, not in exports), and the inspector
+- **Hover** (unit window only; the user turned it off for the repeat window, 2026-12-12): the
+  pick and end under the pointer are outlined (DOM `g.hover-hl` added after drawing, not in
+  exports), and the inspector
   shows the float figures and two cross-sections (`Render.crossSectionSVG`): the thread as a
   wave over/under circles for the crossing threads; circles it passes over are drawn before the
   thread, the rest after. Colours follow the displayed side.
@@ -374,7 +375,7 @@ Implemented and tested (2026-12-11):
       sample image as motif on a 2/2 twill); no console errors
 - [x] Visual effects (2026-12-12): light direction + turn-the-light animation, back of cloth
       (ground and brocade), view from afar, yarn texture (twist / filaments), pick spacing,
-      float-length heat map, weave-region map with legend, hover highlight in both windows,
+      float-length heat map, weave-region map with legend, hover highlight in the unit window,
       pick/end cross-sections; checked in the browser (damask flip 0°/90°, twisted 2/2 twill at
       150 % pick spacing, textured-patch regions = 4 quadrants, satin heat map and back view,
       blur, hash and JSON round trip, old `-b` brocade link); no console errors

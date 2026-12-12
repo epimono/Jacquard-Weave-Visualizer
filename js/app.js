@@ -341,7 +341,7 @@
 
   var hover = null;   // { r, c } in the displayed matrix
 
-  /** Thread highlight on both windows (DOM overlay, not part of the exported SVG). */
+  /** Thread highlight in the unit window (DOM overlay, not part of the exported SVG). */
   function showHighlight() {
     [el.unitView, el.repeatView].forEach(function (box) {
       var old = box.querySelector('g.hover-hl');
@@ -369,21 +369,13 @@
       [x0 + hover.c * cl, y0, cl, L.H * cl, 0.12, 1.5],
       [x0 + hover.c * cl, y0 + hover.r * cl, cl, cl, 0, 2.5]
     ]);
-    var svg = el.repeatView.querySelector('svg');
-    if (!svg) return;
-    var rc = state.repeatCell, ky = state.weftSpacing / 100;
-    var w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
-    var rects = [];
-    for (var y = hover.r * rc; y * ky < h; y += L.H * rc) rects.push([0, y * ky, w, rc * ky, 0.16, 1]);
-    for (var x = hover.c * rc; x < w; x += L.W * rc) rects.push([x, 0, rc, h, 0.16, 1]);
-    add(svg, rects);
   }
 
   function renderInspector() {
     var m = current.disp && current.disp.matrix;
     if (!m || !m.length || !hover || hover.r >= m.length || hover.c >= m[0].length) {
       hover = null;
-      el.hoverInfo.textContent = 'Point at the cloth (in either window) to see one pick and one end from the side.';
+      el.hoverInfo.textContent = 'Point at the unit to see one pick and one end from the side.';
       el.crossPick.innerHTML = el.crossEnd.innerHTML = '';
       return;
     }
@@ -420,28 +412,13 @@
     });
   }
 
-  function hoverFromUnit(evt) {
-    var hit = cellAt(evt);
-    return hit;
-  }
-  function hoverFromRepeat(evt) {
-    var svg = el.repeatView.querySelector('svg');
-    if (!svg || !current.disp) return null;
-    var b = svg.getBoundingClientRect();
-    var rc = state.repeatCell, ky = state.weftSpacing / 100;
-    var c = Math.floor((evt.clientX - b.left) / rc), r = Math.floor((evt.clientY - b.top) / (rc * ky));
-    if (c < 0 || r < 0 || evt.clientX > b.right || evt.clientY > b.bottom) return null;
-    var m = current.disp.matrix;
-    return { r: r % m.length, c: c % m[0].length };
-  }
   function setHover(hit) {
     if (!hit || (hover && hover.r === hit.r && hover.c === hit.c)) return;
     hover = hit;
     renderInspector();
     showHighlight();
   }
-  el.unitView.addEventListener('pointermove', function (evt) { setHover(hoverFromUnit(evt)); });
-  el.repeatView.addEventListener('pointermove', function (evt) { setHover(hoverFromRepeat(evt)); });
+  el.unitView.addEventListener('pointermove', function (evt) { setHover(cellAt(evt)); });
 
   /**
    * What the windows show: the ground alone, or (brocade on) the ground tiled to the

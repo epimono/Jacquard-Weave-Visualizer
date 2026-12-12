@@ -79,6 +79,17 @@
   var brocadeErrors = [];   // motif text errors
 
   var $ = function (id) { return document.getElementById(id); };
+  /**
+   * Like $, but a control missing from the page (e.g. an old cached index.html with a
+   * newer app.js) becomes a detached stand-in, so the rest of the app still starts
+   * instead of stopping at the first addEventListener on null.
+   */
+  function control(id) {
+    var e = $(id);
+    if (e) return e;
+    if (window.console) console.warn('Jacquard Weave Visualizer: control #' + id + ' is missing from the page; reload to update.');
+    return document.createElement('div');
+  }
   var el = {};
   ['picks', 'preset', 'addPick', 'removePick', 'invert', 'messages', 'width', 'autoWidth',
    'oneMeans', 'warpColors', 'addWarpColor', 'removeWarpColor', 'warpOrder',
@@ -89,7 +100,7 @@
    'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd', 'undoEdit', 'redoEdit',
    'unitStyle', 'repeatStyle', 'cover', 'palette',
    'saveJson', 'loadJson', 'copyLink', 'unitView', 'analysis', 'repeatView', 'repeatInfo',
-   'exportUnit', 'exportRepeat'].forEach(function (id) { el[id] = $(id); });
+   'exportUnit', 'exportRepeat'].forEach(function (id) { el[id] = control(id); });
 
   var parseMessages = { errors: [], warnings: [] };
   // Float control: binding points from the last bind (shown as dots), what to
@@ -1335,7 +1346,7 @@
   var img = { source: null, name: '' };   // loaded HTMLImageElement or canvas
   var J = {};
   ['imgFile', 'imgSample', 'imgPreview', 'imgEnds', 'imgPicks', 'imgAspect', 'imgMethod', 'imgTonesRow',
-   'imgTones', 'imgStructs', 'imgStretch', 'imgInvert', 'imgBind', 'imgApply', 'imgStatus', 'imgTarget'].forEach(function (id) { J[id] = $(id); });
+   'imgTones', 'imgStructs', 'imgStretch', 'imgInvert', 'imgBind', 'imgApply', 'imgStatus', 'imgTarget'].forEach(function (id) { J[id] = control(id); });
   var toneStructs = Jq.DEFAULTS[3].slice();
 
   function sourceSize() {

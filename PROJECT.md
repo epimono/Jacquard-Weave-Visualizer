@@ -337,6 +337,8 @@ js/app.js           UI state, events, cell painting, image panel, JSON/SVG expor
                     warp and weft colour controls share code via SYSTEMS {warp, weft};
                     exposes window.WeaveApp {state,current,setCell,fromJSON,toJSON,render}
 tests/index.html    browser test runner (title becomes "PASS n" / "FAIL k/n")
+tools/stamp-version.sh  sets ?v=<timestamp> on asset links in both pages (cache-proofing)
+.githooks/pre-commit    runs it on commits touching js/css/pages (git config core.hooksPath .githooks)
 tests/harness.js    tiny test harness; window.TEST_RESULTS for automation
 tests/*.test.js     core / render / jacquard / brocade tests (jacquard uses
                     synthetic gray arrays, so no canvas or image files are needed)
@@ -502,3 +504,12 @@ Outstanding / ideas (not started):
   copy the project to a fresh sub-path (e.g. `mirror/_v<timestamp>/`) and open
   `http://localhost:8766/_v<timestamp>/tests/index.html`. Tests currently report `PASS 118`.
 - **Deploy:** push to GitHub and enable Pages (root of the default branch). No build step.
+- **Cache-proofing (2026-12-12):** GitHub Pages sends `Cache-Control: max-age=600`, so right after a
+  push a browser could combine the new `index.html` with an old cached `js/app.js`; the old script
+  then stopped at a missing control and nothing worked (seen by the user as "examples don't load").
+  Two fixes: (1) every local script/stylesheet link carries `?v=<UTC timestamp>`
+  (`tools/stamp-version.sh`, also stamps `tests/index.html`), refreshed automatically by
+  `.githooks/pre-commit` whenever a commit touches `js/`, `css/`, test scripts or the pages;
+  **each clone must enable it once:** `git config core.hooksPath .githooks` (done in the
+  original clone). (2) `app.js` looks controls up with `control(id)`: a missing one becomes a
+  detached stand-in plus a console warning, so the app still starts.

@@ -25,13 +25,13 @@ body { margin: 0; }
 
 .layout {
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 330px minmax(0, 1fr);   /* the view column never grows past the window */
   gap: 16px;
   padding: 12px 20px 24px;
   align-items: start;
 }
 @media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .card {
@@ -137,3 +137,15 @@ textarea.codes { font-family: ui-monospace, Menlo, Consolas, monospace; letter-s
 .inspector { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .cross { overflow-x: auto; margin-top: 6px; }
 .cross svg { display: block; }
+.view-head { align-items: center; }
+.view-head .history { display: inline-flex; gap: 4px; }
+.view-head .history button { margin-left: 0; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.view-head .history button span { font-size: 1.05em; }
+.view-head .history button:disabled { border-color: var(--line); color: var(--muted); font-weight: normal; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:disabled:hover { background: #f3f1ec; }
+
+/* The unit card is only as wide as its drawing (or its header), not the full column.
+   Everything below the drawing takes that width and wraps instead of widening the card. */
+.unit-card { width: fit-content; max-width: 100%; min-width: min(100%, 420px); }
+.unit-card > :not(.view-head):not(#unitView) { width: 0; min-width: 100%; }

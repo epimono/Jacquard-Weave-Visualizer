@@ -39,10 +39,11 @@
     weftColors: ['#efe4cc'],   // weft colour list: A, B, C…
     weftOrder: 'A',            // colour order over the picks, e.g. "2A B 2A C" (cyclic)
     unitCell: 24,
-    repeatCell: 12,
+    repeatCell: 12,       // repeat cell size; with repeatFit, the largest it may be
+    repeatFit: true,      // shrink the repeat cell so the whole width of the piece fits the window
     unitStyle: 'flat',
     repeatStyle: 'woven',
-    cover: 86,            // yarn width, % of thread spacing (woven style)
+    cover: 86,            // vinyl strip width, % of thread spacing (woven vinyl style)
     repeatMode: 'threads',     // 'threads': repeat window is ends × picks; 'units': nx × ny weave units
     ends: 48,
     picks: 48,
@@ -59,10 +60,9 @@
     light: 45,           // light direction in degrees (0 = from the top); 45 = neutral
     texture: 'none',     // yarn texture: 'none' | 'twist' | 'strands'
     weftSpacing: 100,    // pick spacing as % of end spacing (repeat window)
-    distance: 0,         // "view from a distance" blur, 0–100 (repeat window, screen only)
     overlay: 'none'      // unit overlay: 'none' | 'floats' | 'regions'
   };
-  var LOOK_DEFAULTS = { side: 'face', light: 45, texture: 'none', weftSpacing: 100, distance: 0, overlay: 'none' };
+  var LOOK_DEFAULTS = { side: 'face', light: 45, texture: 'none', weftSpacing: 100, overlay: 'none' };
   var TEXTURES = { none: 'n', twist: 't', strands: 's' };
   var OVERLAYS = { none: 'n', floats: 'f', regions: 'r' };
   function keyOf(map, code) { for (var k in map) if (map[k] === code) return k; return null; }
@@ -82,11 +82,11 @@
   var el = {};
   ['picks', 'preset', 'addPick', 'removePick', 'invert', 'messages', 'width', 'autoWidth',
    'oneMeans', 'warpColors', 'addWarpColor', 'removeWarpColor', 'warpOrder',
-   'weftColors', 'addWeftColor', 'removeWeftColor', 'weftOrder', 'unitCell', 'repeatCell', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
+   'weftColors', 'addWeftColor', 'removeWeftColor', 'weftOrder', 'unitCell', 'repeatCell', 'repeatFit', 'repeatCellValue', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
    'floatLimit', 'showFloats', 'bindFloats', 'undoBind', 'floatStatus',
    'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit',
-   'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue', 'distance',
-   'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd',
+   'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue',
+   'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd', 'undoEdit', 'redoEdit',
    'unitStyle', 'repeatStyle', 'cover', 'palette',
    'saveJson', 'loadJson', 'copyLink', 'unitView', 'analysis', 'repeatView', 'repeatInfo',
    'exportUnit', 'exportRepeat'].forEach(function (id) { el[id] = $(id); });
@@ -234,6 +234,8 @@
       style: state.repeatStyle, cover: state.cover / 100, light: state.light, texture: state.texture,
       weftSpacing: state.weftSpacing / 100
     };
+    current.repeatEnds = state.repeatMode === 'threads' ? state.ends : DW * state.nx;
+    current.repeatOpts.cell = fittedRepeatCell();
     drawViews();
     el.repeatInfo.textContent = repeatSizeText(DW, DH) +
       fullRepeatText(warp.colors.length > 1 && colourRepeatX <= Render.MAX_TILE_ROWS ? colourRepeatX : 0,
@@ -246,6 +248,7 @@
         '(turned over left to right). The analysis describes the face; clicks do not edit the back.</div>');
     }
     renderInspector();
+    updateHistoryButtons();
     updateHash();
   }
 
@@ -262,18 +265,33 @@
     el.unitView.innerHTML = u.svg;
     current.repeatSvg = Render.repeatSVG(current.disp.matrix, current.repeatOpts);
     el.repeatView.innerHTML = current.repeatSvg;
-    applyDistance();
     showHighlight();
   }
 
-  /** Distance view: blur the repeat window as the eye would from further away (screen only). */
-  function applyDistance() {
-    var svg = el.repeatView.querySelector('svg');
-    if (!svg) return;
-    var px = state.distance / 100 * state.repeatCell * 1.6;
-    svg.style.filter = px > 0.05 ? 'blur(' + px.toFixed(2) + 'px)' : '';
-    svg.style.clipPath = px > 0.05 ? 'inset(0)' : '';   // keep the blur inside the cloth's edge
+  /**
+   * Repeat cell size actually used: the slider value, or — with "fit width" on — smaller,
+   * so the full width of the piece fits the repeat window without scrolling (≥ 1 px).
+   */
+  function fittedRepeatCell() {
+    var cell = state.repeatCell;
+    if (state.repeatFit && current.repeatEnds) {
+      var avail = el.repeatView.clientWidth - 16;      // minus the 8 px padding each side
+      if (avail > 0) cell = Math.max(1, Math.min(cell, Math.floor(avail / current.repeatEnds)));
+    }
+    el.repeatCellValue.textContent = cell < state.repeatCell ? 'now ' + cell + ' px (slider max ' + state.repeatCell + ')' : '';
+    return cell;
   }
+
+  // The window width changes the fitted size: redraw only when it actually changes.
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (!current.repeatOpts) return;
+      var cell = fittedRepeatCell();
+      if (cell !== current.repeatOpts.cell) { current.repeatOpts.cell = cell; drawViews(); }
+    }, 120);
+  });
 
   // ------------------------------------------------------- analysis overlays
 
@@ -593,6 +611,7 @@
     state.weftOrder = el.weftOrder.value;
     state.unitCell = clampInt(el.unitCell.value, 4, 64);
     state.repeatCell = clampInt(el.repeatCell.value, 1, 64);
+    state.repeatFit = el.repeatFit.checked;
     var newMode = el.repeatMode.value === 'units' ? 'units' : 'threads';
     if (newMode !== state.repeatMode) {
       // Switching mode: keep the visible size roughly the same, then show the new pair.
@@ -633,6 +652,7 @@
     buildSwatches(SYSTEMS.weft);
     el.unitCell.value = state.unitCell;
     el.repeatCell.value = state.repeatCell;
+    el.repeatFit.checked = state.repeatFit;
     writeRepeatSize();
     el.showBorders.checked = state.showBorders;
     el.showGrid.checked = state.showGrid;
@@ -655,7 +675,6 @@
     el.texture.value = state.texture;
     el.weftSpacing.value = state.weftSpacing;
     el.weftSpacingValue.textContent = state.weftSpacing + ' %';
-    el.distance.value = state.distance;
     el.overlay.value = state.overlay;
   }
 
@@ -692,11 +711,6 @@
     el[id].addEventListener('change', readLook);
   });
   el.light.addEventListener('input', readLight);
-  el.distance.addEventListener('input', function () {
-    state.distance = clampInt(el.distance.value, 0, 100);
-    applyDistance();
-    updateHash();
-  });
 
   // "Turn the light": sweep the light round once, slowly enough to watch a damask flip.
   var spin = null;
@@ -795,7 +809,7 @@
     var t = editTarget(hit);
     if (!t) return;
     evt.preventDefault();
-    paint = { value: 1 - t.value, motif: t.motif };
+    paint = { value: 1 - t.value, motif: t.motif, before: snapshot() };
     paintAt(t, paint.value);
   });
   el.unitView.addEventListener('pointermove', function (evt) {
@@ -804,7 +818,89 @@
     var t = hit && editTarget(hit);
     if (t && t.motif === paint.motif) paintAt(t, paint.value);
   });
-  window.addEventListener('pointerup', function () { paint = null; });
+  window.addEventListener('pointerup', function () {
+    if (paint) recordEdit(paint.before);
+    paint = null;
+  });
+
+  // ------------------------------------------------- undo / redo (unit edits)
+
+  /**
+   * History of click/drag edits in the unit: one step per stroke (pointer down → up).
+   * A step holds the design before and after. Any other change to the picks or motif
+   * (typing, a preset, an image…) makes the history stale; it is then dropped, so
+   * undo never throws away work that was not a click edit.
+   */
+  var edits = { undo: [], redo: [] };
+  var MAX_HISTORY = 200;
+
+  function snapshot() {
+    return { values: state.values.slice(), codeLengths: state.codeLengths && state.codeLengths.slice(),
+      width: state.width, autoWidth: state.autoWidth, motif: state.brocade.motif };
+  }
+  function snapKey(sn) {
+    return sn.values.join(',') + '|' + sn.width + sn.autoWidth + '|' + (sn.codeLengths || []).join(',') + '|' +
+      matrixToCodes(sn.motif).join('.');
+  }
+  function recordEdit(before) {
+    var after = snapshot();
+    if (snapKey(before) === snapKey(after)) return;
+    edits.undo.push({ before: before, after: after });
+    if (edits.undo.length > MAX_HISTORY) edits.undo.shift();
+    edits.redo = [];
+    updateHistoryButtons();
+  }
+  /** True when the design is still what the last undo/redo step left; otherwise forget the edits. */
+  function historyValid(expected) {
+    if (expected && snapKey(expected) === snapKey(snapshot())) return true;
+    edits = { undo: [], redo: [] };
+    updateHistoryButtons();
+    return false;
+  }
+  function restore(sn) {
+    state.width = sn.width;
+    state.autoWidth = sn.autoWidth;
+    el.autoWidth.checked = sn.autoWidth;
+    state.brocade.motif = sn.motif;
+    brocadeErrors = [];
+    el.brMotif.value = matrixToCodes(sn.motif).join('\n');
+    parseMessages = { errors: [], warnings: [] };
+    setValues(sn.values.slice(), { lengths: sn.codeLengths && sn.codeLengths.slice() });
+  }
+  function undoEdit() {
+    var step = edits.undo[edits.undo.length - 1];
+    if (!step || !historyValid(step.after)) return;
+    edits.undo.pop();
+    edits.redo.push(step);
+    restore(step.before);
+    updateHistoryButtons();
+  }
+  function redoEdit() {
+    var step = edits.redo[edits.redo.length - 1];
+    if (!step || !historyValid(step.before)) return;
+    edits.redo.pop();
+    edits.undo.push(step);
+    restore(step.after);
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons() {
+    // Stale edits (the design changed some other way) shows as nothing to undo.
+    var top = edits.undo[edits.undo.length - 1] || null, next = edits.redo[edits.redo.length - 1] || null;
+    var now = snapKey(snapshot());
+    el.undoEdit.disabled = !(top && snapKey(top.after) === now);
+    el.redoEdit.disabled = !(next && snapKey(next.before) === now);
+  }
+  el.undoEdit.addEventListener('click', undoEdit);
+  el.redoEdit.addEventListener('click', redoEdit);
+  // ⌘Z / Ctrl+Z undo; ⇧⌘Z / Ctrl+Shift+Z / Ctrl+Y redo — not while typing in a field.
+  document.addEventListener('keydown', function (evt) {
+    var tag = evt.target && evt.target.tagName;
+    if (tag === 'TEXTAREA' || (tag === 'INPUT' && /^(text|number|search)$/.test(evt.target.type))) return;
+    if (!(evt.metaKey || evt.ctrlKey) || evt.altKey) return;
+    var k = evt.key.toLowerCase();
+    if (k === 'z' && !evt.shiftKey) { evt.preventDefault(); undoEdit(); }
+    else if ((k === 'z' && evt.shiftKey) || (k === 'y' && evt.ctrlKey)) { evt.preventDefault(); redoEdit(); }
+  });
 
   // ------------------------------------------------------------ brocade
 
@@ -960,7 +1056,7 @@
     setValues(valuesFromMatrix(m));
   });
 
-  ['width', 'autoWidth', 'oneMeans', 'warpOrder', 'weftOrder', 'unitCell', 'repeatCell',
+  ['width', 'autoWidth', 'oneMeans', 'warpOrder', 'weftOrder', 'unitCell', 'repeatCell', 'repeatFit',
    'nx', 'ny', 'repeatMode', 'showBorders', 'showGrid', 'unitStyle', 'repeatStyle', 'cover',
    'floatLimit', 'showFloats'].forEach(function (id) {
     el[id].addEventListener('input', readSettings);
@@ -1028,7 +1124,6 @@
     state.light = typeof v.light === 'number' && isFinite(v.light) ? clampInt(v.light, 0, 359) : LOOK_DEFAULTS.light;
     state.texture = TEXTURES[v.texture] ? v.texture : 'none';
     state.weftSpacing = v.weftSpacing ? clampInt(v.weftSpacing, 50, 200) : 100;
-    state.distance = v.distance ? clampInt(v.distance, 0, 100) : 0;
     state.overlay = OVERLAYS[v.overlay] ? v.overlay : 'none';
   }
 
@@ -1044,7 +1139,7 @@
         warp: state.warpColors[0], warps: state.warpColors.slice(), warpOrder: state.warpOrder,
         weft: state.weftColors[0], wefts: state.weftColors.slice(), weftOrder: state.weftOrder
       },
-      repeat: { mode: state.repeatMode, x: state.nx, y: state.ny, ends: state.ends, picks: state.picks },
+      repeat: { mode: state.repeatMode, x: state.nx, y: state.ny, ends: state.ends, picks: state.picks, fit: state.repeatFit },
       style: { unit: state.unitStyle, repeat: state.repeatStyle, yarnWidth: state.cover },
       floats: { limit: state.floatLimit },
       brocade: {
@@ -1053,7 +1148,7 @@
         color: state.brocade.color, view: state.side
       },
       view: { side: state.side, light: state.light, texture: state.texture, weftSpacing: state.weftSpacing,
-              distance: state.distance, overlay: state.overlay }
+              overlay: state.overlay }
     };
     return o;
   }
@@ -1101,6 +1196,7 @@
         if (o.repeat.ends) state.ends = clampInt(o.repeat.ends, 1, MAX_THREADS);
         if (o.repeat.picks) state.picks = clampInt(o.repeat.picks, 1, MAX_THREADS);
         // Files from before thread sizing only had x/y: keep showing them as units.
+        state.repeatFit = o.repeat.fit !== false;
         state.repeatMode = o.repeat.mode === 'threads' ? 'threads' : (o.repeat.mode === 'units' || !o.repeat.ends ? 'units' : 'threads');
       }
       if (o.floats && o.floats.limit) state.floatLimit = clampInt(o.floats.limit, 3, 64);
@@ -1159,11 +1255,11 @@
         q.set('bc', b.color.slice(1));
       }
       // Look: only what differs from the defaults.
+      if (!state.repeatFit) q.set('rf', '0');
       if (state.side === 'back') q.set('sd', 'b');
       if (state.light !== LOOK_DEFAULTS.light) q.set('la', String(state.light));
       if (state.texture !== 'none') q.set('tx', TEXTURES[state.texture]);
       if (state.weftSpacing !== 100) q.set('ws', String(state.weftSpacing));
-      if (state.distance) q.set('db', String(state.distance));
       if (state.overlay !== 'none') q.set('ov', OVERLAYS[state.overlay]);
       lastHash = '#' + q.toString();
       try { history.replaceState(null, '', lastHash); } catch (e) { /* file:// in some browsers */ }
@@ -1211,6 +1307,7 @@
       state.cover = clampInt(st[3], 50, 100);
     }
     state.floatLimit = q.has('fl') ? clampInt(q.get('fl'), 3, 64) : 6;
+    state.repeatFit = q.get('rf') !== '0';
     var br = /^([cd])(\d+)-(\d+)-(\d+)(-b)?$/.exec(q.get('br') || '');
     state.brocade = brocadeFrom(br ? {
       on: true, mode: br[1] === 'd' ? 'discontinuous' : 'continuous', ratio: +br[2], tie: +br[3], step: +br[4],
@@ -1221,7 +1318,7 @@
     lookFrom({
       side: q.get('sd') === 'b' ? 'back' : null,
       light: q.has('la') ? +q.get('la') : undefined,
-      texture: keyOf(TEXTURES, q.get('tx')), weftSpacing: +q.get('ws') || 0, distance: +q.get('db') || 0,
+      texture: keyOf(TEXTURES, q.get('tx')), weftSpacing: +q.get('ws') || 0,
       overlay: keyOf(OVERLAYS, q.get('ov'))
     }, state.brocade.view);
     return true;

@@ -694,7 +694,8 @@
     var n = over.length, s = opts.cell || 16, pad = 6;
     var rad = s * 0.36, tw = Math.max(2, s * 0.34), amp = rad + tw / 2 + 0.5;
     var top = opts.label ? 16 : 4, mid = top + amp + tw, h = mid + amp + tw + 14;
-    var w = pad * 2 + n * s;
+    // Wide enough for the caption too (≈ 5.8 px per character at 11 px), so small designs don't clip it.
+    var w = Math.max(pad * 2 + n * s, opts.label ? Math.ceil(String(opts.label).length * 5.8) + pad * 2 : 0);
     var col = normHex(opts.color || '#888888');
     var f = function (v) { return +v.toFixed(2); };
     var xs = function (k) { return pad + (k + 0.5) * s; };
@@ -705,7 +706,8 @@
       else d.push('C' + f(xs(k) + s / 2) + ' ' + f(ys(k)) + ' ' + f(xs(k) + s / 2) + ' ' + f(ys(k + 1)) + ' ' +
         f(xs(k + 1)) + ' ' + f(ys(k + 1)));
     }
-    d.push('H' + f(w - pad));
+    var xEnd = pad + n * s;
+    d.push('H' + f(xEnd));
     var circles = function (want) {
       var out = [];
       for (var k = 0; k < n; k++) {
@@ -720,7 +722,7 @@
     if (opts.label) {
       p.push('<text x="' + pad + '" y="11" font-family="system-ui, sans-serif" font-size="11" fill="#666">' + esc(opts.label) + '</text>');
     }
-    p.push('<line x1="' + pad + '" y1="' + f(mid) + '" x2="' + (w - pad) + '" y2="' + f(mid) + '" stroke="#ccc" stroke-dasharray="2 3"/>');
+    p.push('<line x1="' + pad + '" y1="' + f(mid) + '" x2="' + xEnd + '" y2="' + f(mid) + '" stroke="#ccc" stroke-dasharray="2 3"/>');
     p.push(circles(1));
     var dd = d.join('');
     p.push('<path d="' + dd + '" fill="none" stroke="' + darken(col, 0.5) + '" stroke-width="' + f(tw + 2) + '" stroke-linecap="round"/>');

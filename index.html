@@ -19,6 +19,18 @@
         <label for="picks" class="hint">Binary codes of 0s and 1s, one per pick, separated by spaces, commas or new lines. Digit k is warp end k, left to right; pick 1 is drawn at the top.</label>
         <textarea id="picks" rows="6" spellcheck="false" class="codes"></textarea>
         <div class="row">
+          <label for="width">Warp ends (W)</label>
+          <input type="number" id="width" min="1" max="256" value="2">
+          <label class="check"><input type="checkbox" id="autoWidth" checked> auto</label>
+        </div>
+        <div class="row">
+          <label for="oneMeans">A 1 means</label>
+          <select id="oneMeans">
+            <option value="warp-up">warp on top</option>
+            <option value="weft-up">weft on top</option>
+          </select>
+        </div>
+        <div class="row">
           <label for="preset">Example</label>
           <select id="preset">
             <option value="">— choose —</option>
@@ -43,22 +55,6 @@
       </section>
 
       <section class="card">
-        <h2>Encoding</h2>
-        <div class="row">
-          <label for="width">Warp ends (W)</label>
-          <input type="number" id="width" min="1" max="256" value="2">
-          <label class="check"><input type="checkbox" id="autoWidth" checked> auto</label>
-        </div>
-        <div class="row">
-          <label for="oneMeans">A 1 means</label>
-          <select id="oneMeans">
-            <option value="warp-up">warp on top</option>
-            <option value="weft-up">weft on top</option>
-          </select>
-        </div>
-      </section>
-
-      <section class="card">
         <h2>Display</h2>
         <div class="row">
           <label for="unitStyle">Unit style</label>
@@ -77,8 +73,8 @@
           </select>
         </div>
         <div class="row">
-          <label for="cover">Yarn width</label>
-          <input type="range" id="cover" min="50" max="100" value="86" title="Yarn width as a percentage of the thread spacing (woven vinyl; silk is always densely set)">
+          <label for="cover">Vinyl strip width</label>
+          <input type="range" id="cover" min="50" max="100" value="86" title="Width of each vinyl strip as a percentage of the thread spacing; the rest shows as a gap (Woven vinyl style only; silk is always densely set, the drawdown is flat)">
         </div>
         <div class="row">
           <label for="palette">Palette</label>
@@ -130,6 +126,11 @@
           <input type="range" id="repeatCell" min="1" max="40" value="12">
         </div>
         <div class="row">
+          <label class="check" title="When the piece is too wide for the window, use smaller cells (down to 1 px) so all of it fits; the slider sets the largest size">
+            <input type="checkbox" id="repeatFit" checked> shrink to fit the width</label>
+          <span id="repeatCellValue" class="hint"></span>
+        </div>
+        <div class="row">
           <label for="repeatMode">Repeat size</label>
           <select id="repeatMode">
             <option value="threads">in threads (ends × picks)</option>
@@ -179,11 +180,6 @@
           <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
                  title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
           <span id="weftSpacingValue" class="hint">100 %</span>
-        </div>
-        <div class="row">
-          <label for="distance">View from afar</label>
-          <input type="range" id="distance" min="0" max="100" value="0"
-                 title="Blurs the repeat window the way the eye mixes thread colours from a distance (not exported)">
         </div>
       </section>
 
@@ -308,9 +304,13 @@
     </aside>
 
     <main class="views">
-      <section class="card view">
+      <section class="card view unit-card">
         <div class="view-head">
           <h2>Unit</h2>
+          <span class="history" role="group" aria-label="Edit history">
+            <button type="button" id="undoEdit" disabled title="Undo the last click or drag edit (⌘Z / Ctrl+Z)"><span aria-hidden="true">↶</span> Undo</button>
+            <button type="button" id="redoEdit" disabled title="Redo (⇧⌘Z / Ctrl+Shift+Z or Ctrl+Y)"><span aria-hidden="true">↷</span> Redo</button>
+          </span>
           <span class="hint">Click or drag on cells to edit.</span>
           <button type="button" id="exportUnit">Export SVG</button>
         </div>

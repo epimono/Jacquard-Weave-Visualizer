@@ -28,7 +28,7 @@ Decided with the user (2026-12-11):
 | Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). |
 | Platform | Standalone HTML + CSS + plain JS; no build step; GitHub (Pages) friendly. |
 | Export | SVG (each window) and JSON (design). |
-| Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, view from afar, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). Screen aids (blur, hover) are not exported; the rest is part of the SVG. |
+| Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). The hover highlight is not exported; the rest is part of the SVG. A "view from afar" blur was added the same day and removed at the user's request ("doing too much"). |
 | Brand naming | The UI says "Woven vinyl", never the trademark; Chilewich is only the visual reference. |
 | Sibling projects | The `weave/` parent folder holds unrelated gyroid/mad-weave files; ignore them. |
 
@@ -161,7 +161,7 @@ line and the analysis both say so.
   `style.unit/repeat` = `flat`|`woven`|`silk`.
 
 ### Woven-vinyl rendering model (`render.js: wovenCells/wovenDefs`)
-Each thread is a coated yarn of width `cover × cell` (Yarn width slider, 50–100 %, default
+Each thread is a coated yarn of width `cover × cell` ("Vinyl strip width" slider — called "Yarn width" until 2026-12-12 — 50–100 %, default
 86 %) centred in its cell; the remainder is a dark gap (`darken(mix(warp, weft), 0.78)`).
 Cross-section shading is a 6-stop linear gradient (dark rolled edges, off-centre
 specular highlight); "under" variants are darker. Layer order gives correct occlusion:
@@ -176,7 +176,7 @@ colour; the gap colour mixes warp A and weft A.
 All colours pass through `normHex` (parse → re-serialise), so no markup can reach the SVG.
 
 ### Visual effects (added 2026-12-12)
-All settings live in the **Look** card (side, light, texture, pick spacing, view from afar) or under
+All settings live in the **Look** card (side, light, texture, pick spacing) or under
 the unit (overlay); hover works in the unit window.
 - **Side** (`state.side`): the back is the face mirrored left↔right with every crossing
   swapped (`Brocade.backView`), the warp colour order mirrored after widening to
@@ -200,8 +200,6 @@ the unit (overlay); hover works in the unit window.
 - **Pick spacing** (`state.weftSpacing`, 50–200 %, repeat window only): the whole cloth group is
   scaled `scale(1 k)`, so picks (and the weft yarns) get taller; borders use
   `vector-effect: non-scaling-stroke`.
-- **View from afar** (`state.distance`, 0–100): CSS `blur(d/100 · repeatCell · 1.6 px)` on the repeat
-  SVG, clipped with `clip-path: inset(0)`; screen only, not exported.
 - **Overlays** (`state.overlay`, unit window, on the displayed matrix): *float lengths* — each
   cell gets the length of the face float through it (`Core.faceFloatLengths`: warp-up cells their
   cyclic column run of 1s, weft-up cells their row run of 0s, ∞ for dead threads), on a
@@ -218,8 +216,8 @@ the unit (overlay); hover works in the unit window.
   shows the float figures and two cross-sections (`Render.crossSectionSVG`): the thread as a
   wave over/under circles for the crossing threads; circles it passes over are drawn before the
   thread, the rest after. Colours follow the displayed side.
-- Hash: `sd=b`, `la=<deg>` (≠45), `tx=t|s`, `ws=<%>` (≠100), `db=<0–100>`, `ov=f|r`; an old
-  `br=…-b` still opens the back. JSON: `view: {side, light, texture, weftSpacing, distance, overlay}`.
+- Hash: `sd=b`, `la=<deg>` (≠45), `tx=t|s`, `ws=<%>` (≠100), `ov=f|r`; an old
+  `br=…-b` still opens the back. JSON: `view: {side, light, texture, weftSpacing, overlay}`.
 
 ### Classification algorithm (`WeaveCore.classify`, in this order)
 1. `px = py = 1` → **no interlacing** (`solid`).
@@ -261,6 +259,25 @@ or move number) as in e.g. Watson's *Textile Design and Colour*.
 - **Auto width** = longest typed code; when picks come from an edit/image (no lengths),
   the current width is kept (`state.width`), so trailing 0 columns never vanish.
 - **Editing freezes the width** (unticks "auto").
+- **Repeat auto-fit** (2026-12-12, user request; `state.repeatFit`, on by default): the repeat cell
+  used is min(slider, ⌊(window width − 16) / ends across the piece⌋), at least 1 px, so the whole
+  width fits; the slider is the largest size. Recomputed on every render and on window resize
+  (redraw only if it changes). Height still scrolls. Hint "now N px (slider max M)" when shrunk.
+  Hash `rf=0` when off; JSON `repeat.fit`. The view column is `minmax(0, 1fr)` so a wide picture
+  (fit off) cannot stretch the page and spoil the measurement.
+- **Sidebar** (2026-12-12, user request): the old "Encoding" card (warp ends W + auto, "A 1 means")
+  is merged into the **Picks** card, right under the codes box.
+- **Unit card width** (2026-12-12, user request): the unit card is `fit-content` — as wide as its
+  drawing or its header (min 420 px), up to the column width, beyond which the drawing scrolls.
+  Analysis, float control, legend and inspector take that width and wrap (`width: 0; min-width: 100%`).
+  Cross-section SVGs are at least as wide as their caption.
+- **Undo / Redo for unit edits** (added 2026-12-12; buttons in the unit header, ⌘Z / Ctrl+Z,
+  ⇧⌘Z / Ctrl+Shift+Z / Ctrl+Y outside text fields): one step per stroke (pointer down → up),
+  ground or motif, up to 200 steps. A step stores the design before and after (values, typed
+  lengths, width, auto width, motif), so undo also restores "auto". If the design changes any
+  other way (typing, preset, image, invert, binding…), the step no longer matches and the
+  history is dropped, so undo never discards work that was not a click edit. Settings
+  (colours, styles…) are not part of the history.
 - The unit window prints each pick's code to the right of the grid when W ≤ 32.
 - **SVG for both windows**, built as strings by `render.js` (pure, no DOM) so the screen and
   the exported file are identical. The repeat window uses one SVG `<pattern>` so its element
@@ -270,9 +287,9 @@ or move number) as in e.g. Watson's *Textile Design and Colour*.
   off at their stored/inferred width. Nothing writes decimals any more.
 - **URL hash** encodes the whole design (`#c=<codes joined by .>&w=…&o=u|d&wc&fc&st=<u><r><cover>`,
   `t=EndsxPicks` (thread mode) or `r=NxM` (unit mode; old links without `t` open in unit mode),
-  `st` e.g. `fw86` = unit flat, repeat woven vinyl, yarn width 86 % (`s` = silk); `wc` / `fc` = warp / weft
+  `st` e.g. `fw86` = unit flat, repeat woven vinyl, vinyl strip width 86 % (`s` = silk); `wc` / `fc` = warp / weft
   colours joined by `-`; `ao` / `wo` = warp / weft order, only when not plain `A`;
-  `fl` = float limit, only when not 6; brocade only when on: `br=<c|d><ratio>-<tie>-<step>[-b]`,
+  `fl` = float limit, only when not 6; `rf=0` = repeat auto-fit off; brocade only when on: `br=<c|d><ratio>-<tie>-<step>[-b]`,
   `bm` = motif codes joined by `.`, `bc` = pattern colour), so
   links are shareable and reload-safe. JSON is the file format.
 - Limits: ≤ 1024 picks, W ≤ 256, repeat window ≤ 2048 × 2048 threads
@@ -373,12 +390,14 @@ Implemented and tested (2026-12-11):
       checked in the browser (diamond on plain weave in woven/flat, back view, discontinuous,
       ratio 2, tie 8, motif/ground click editing, motif error, link and JSON round trip,
       sample image as motif on a 2/2 twill); no console errors
+- [x] Undo / Redo for click and drag edits in the unit (2026-12-12); checked in the browser:
+      click, drag as one step, buttons and shortcuts, redo, motif edits, history dropped after typing
 - [x] Visual effects (2026-12-12): light direction + turn-the-light animation, back of cloth
-      (ground and brocade), view from afar, yarn texture (twist / filaments), pick spacing,
+      (ground and brocade), yarn texture (twist / filaments), pick spacing,
       float-length heat map, weave-region map with legend, hover highlight in the unit window,
       pick/end cross-sections; checked in the browser (damask flip 0°/90°, twisted 2/2 twill at
       150 % pick spacing, textured-patch regions = 4 quadrants, satin heat map and back view,
-      blur, hash and JSON round trip, old `-b` brocade link); no console errors
+      hash and JSON round trip, old `-b` brocade link); no console errors
 - [x] Switched to binary codes and removed OEIS + bit order (2026-12-11); checked in the
       browser: typing, invalid digits, padding warning, presets, + pick, invert, cell edit,
       old LSB and MSB decimal links, new `c=` links with `fl`, JSON round trip, old decimal

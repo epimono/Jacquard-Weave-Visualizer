@@ -246,4 +246,73 @@
       brocade: { rows: b.rows, color: '#c9a227' } }).svg;
     a.ok(/class="brocade"/.test(u) && /id="wv-broc-/.test(u));
   });
+  // ---- visual effects: light, texture, overlays, spacing, cross-section
+  test('light: warp and weft gains are opposite, neutral at 45°, flip at 0°/90°', function (a) {
+    var g45 = R.lightGains(45, true), g0 = R.lightGains(0, true), g90 = R.lightGains(90, true);
+    a.ok(Math.abs(g45.warp) < 1e-9 && Math.abs(g45.weft) < 1e-9, 'neutral at 45');
+    a.ok(g0.weft > 0 && g0.warp < 0, 'light from the top lights the weft');
+    a.ok(g90.warp > 0 && g90.weft < 0, 'light from the side lights the warp');
+    a.ok(Math.abs(R.lightGains(0, false).weft) < Math.abs(g0.weft), 'vinyl reacts less than silk');
+  });
+  test('light changes silk gradients; default 45° keeps the original colours', function (a) {
+    var m = [[1, 0], [0, 1]], o = { cell: 10, warpColors: ['#7a1f2b'], weftColors: ['#7a1f2b'], values: [], style: 'silk', showLabels: false };
+    var stops = function (svg, kind) {
+      var g = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('linearGradient[id^="wv-' + kind + '-"]');
+      return g.querySelectorAll('stop')[2].getAttribute('stop-color');
+    };
+    var plain = R.unitSVG(m, o).svg, d45 = R.unitSVG(m, Object.assign({ light: 45 }, o)).svg, d0 = R.unitSVG(m, Object.assign({ light: 0 }, o)).svg;
+    a.equal(stops(d45, 'warp'), stops(plain, 'warp'));
+    a.equal(stops(d45, 'warp'), stops(d45, 'weft'), 'same colour, neutral light → same shade');
+    var lum = function (h) { var c = R.hexToRgb(h); return c[0] + c[1] + c[2]; };
+    a.ok(lum(stops(d0, 'weft')) > lum(stops(d0, 'warp')), 'light from the top: weft brighter than warp');
+  });
+  test('texture: patterns fill the over yarns and the SVG still parses', function (a) {
+    var m = [[1, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 1], [1, 0, 0, 1]];
+    ['woven', 'silk'].forEach(function (style) {
+      ['twist', 'strands'].forEach(function (tx) {
+        var o = { cell: 12, warpColors: ['#1f2a44'], weftColors: ['#c8b27a'], values: [], style: style, texture: tx };
+        [R.unitSVG(m, o).svg, R.repeatSVG(m, Object.assign({ nx: 2, ny: 2 }, o))].forEach(function (svg) {
+          var doc = parse(svg);
+          a.equal(doc.getElementsByTagName('parsererror').length, 0, style + ' ' + tx);
+          a.ok(/fill="url\(#wv-warpT-/.test(svg) && /fill="url\(#wv-weftT-/.test(svg), 'texture used ' + style + ' ' + tx);
+        });
+      });
+    });
+    var none = R.unitSVG(m, { cell: 12, warpColor: '#000000', weftColor: '#ffffff', values: [], style: 'woven' }).svg;
+    a.ok(!/wv-warpT-/.test(none), 'no texture by default');
+  });
+  test('weft spacing stretches the repeat window vertically only', function (a) {
+    var m = [[1, 0], [0, 1]];
+    var svg = parse(R.repeatSVG(m, Object.assign({ cell: 10, ends: 8, picks: 6, weftSpacing: 1.5 }, colors))).documentElement;
+    a.equal(svg.getAttribute('width'), '80'); a.equal(svg.getAttribute('height'), '90');
+    a.ok(svg.querySelector('g[transform="scale(1 1.5)"]'), 'scaled group');
+    var flat = parse(R.repeatSVG(m, Object.assign({ cell: 10, ends: 8, picks: 6 }, colors))).documentElement;
+    a.equal(flat.getAttribute('height'), '60'); a.ok(!flat.querySelector('g[transform]'));
+  });
+  test('cell overlay: one rect per run of equal keys, hatch only where asked', function (a) {
+    var u = R.unitSVG([[1, 0], [0, 1]], Object.assign({ cell: 10, values: [], showLabels: false,
+      cellOverlay: { grid: [[0, 0], [1, 2]], styles: { 0: { fill: '#257de0' }, 1: { fill: '#f47230', hatch: true } } } }, colors)).svg;
+    var doc = parse(u), g = doc.querySelector('g.cell-overlay');
+    a.ok(g, 'overlay group');
+    a.equal(g.querySelectorAll('rect[fill="#257de0"]').length, 1, 'row 0 merged');
+    a.equal(g.querySelectorAll('rect[fill="#f47230"]').length, 1);
+    a.equal(g.querySelectorAll('rect[fill^="url(#ovh-"]').length, 1, 'one hatched rect');
+    a.equal(+g.querySelector('rect[fill="#257de0"]').getAttribute('width'), 20);
+  });
+  test('cross-section: the thread passes over and under the right crossing threads', function (a) {
+    var svg = R.crossSectionSVG([1, 1, 0, 1], { cell: 20, color: '#c8b27a', crossColors: ['#111111', '#222222', '#333333', '#444444'], mark: 2 });
+    var doc = parse(svg);
+    a.equal(doc.getElementsByTagName('parsererror').length, 0);
+    var kids = Array.prototype.slice.call(doc.documentElement.children);
+    var pathAt = kids.findIndex(function (e) { return e.tagName === 'path'; });
+    var circ = kids.filter(function (e) { return e.tagName === 'circle'; });
+    a.equal(circ.length, 4);
+    // Circles it passes over (1) come before the thread, the one it goes under (0) after.
+    kids.forEach(function (e, i) {
+      if (e.tagName !== 'circle') return;
+      var under = e.getAttribute('fill') === '#333333';
+      a.ok(under ? i > pathAt : i < pathAt, 'layer order of ' + e.getAttribute('fill'));
+    });
+    a.ok(svg.indexOf('#e0457b') > 0, 'marker drawn');
+  });
 })();

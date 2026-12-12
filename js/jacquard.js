@@ -158,7 +158,68 @@
     return structureMap(quantize(g, k), w, h, structs);
   }
 
+  /**
+   * Weave-region map: which library structure each cell belongs to. A cell is in
+   * structure S when some window of at least 4 × 4 cells (or S's own size, if larger)
+   * containing it matches S tiled at some phase, cyclically. Structures are tried in
+   * library order; a cell keeps the first match. Returns { grid (H rows of indexes into
+   * STRUCTURES, −1 = none), counts (cells per structure, −1 last as `none`) }.
+   */
+  function detectRegions(m) {
+    var H = m.length, W = H ? m[0].length : 0;
+    var grid = m.map(function () { return new Array(W).fill(-1); });
+    var counts = STRUCTURES.map(function () { return 0; }), none = 0;
+    if (!H || !W) return { grid: grid, counts: counts, none: 0 };
+    STRUCTURES.forEach(function (S, si) {
+      var h = S.m.length, w = S.m[0].length;
+      var kh = Math.min(H, Math.max(4, h)), kw = Math.min(W, Math.max(4, w));
+      var seen = {};
+      for (var dr = 0; dr < h; dr++) {
+        for (var dc = 0; dc < w; dc++) {
+          // Skip phases that give the same tiled pattern as one already tried (e.g. twill diagonals).
+          var key = '';
+          for (var a = 0; a < h; a++) for (var b = 0; b < w; b++) key += S.m[(a + dr) % h][(b + dc) % w];
+          if (seen[key]) continue;
+          seen[key] = true;
+          markPhase(dr, dc);
+        }
+      }
+      function markPhase(dr, dc) {
+        // mis[r][c] = 1 where the cell differs from S at this phase; P = cyclic 2-D prefix sums.
+        var P = [];
+        for (var r = 0; r <= H; r++) P.push(new Int32Array(W + 1));
+        for (r = 0; r < H; r++) {
+          var row = m[r], Srow = S.m[(r + dr) % h], acc = 0;
+          for (var c = 0; c < W; c++) {
+            acc += row[c] !== Srow[(c + dc) % w] ? 1 : 0;
+            P[r + 1][c + 1] = P[r][c + 1] + acc;
+          }
+        }
+        var rect = function (r0, c0, r1, c1) { return P[r1][c1] - P[r0][c1] - P[r1][c0] + P[r0][c0]; };
+        var box = function (r0, c0) {   // mismatches in the cyclic window starting at (r0, c0)
+          var r1 = r0 + kh, c1 = c0 + kw, t = 0;
+          var rs = r1 <= H ? [[r0, r1]] : [[r0, H], [0, r1 - H]];
+          var cs = c1 <= W ? [[c0, c1]] : [[c0, W], [0, c1 - W]];
+          rs.forEach(function (R) { cs.forEach(function (C) { t += rect(R[0], C[0], R[1], C[1]); }); });
+          return t;
+        };
+        for (var r0 = 0; r0 < (kh === H ? 1 : H); r0++) {
+          for (var c0 = 0; c0 < (kw === W ? 1 : W); c0++) {
+            if (box(r0, c0)) continue;
+            for (var i = 0; i < kh; i++) {
+              var g = grid[(r0 + i) % H];
+              for (var j = 0; j < kw; j++) if (g[(c0 + j) % W] < 0) g[(c0 + j) % W] = si;
+            }
+          }
+        }
+      }
+    });
+    grid.forEach(function (row) { row.forEach(function (v) { if (v < 0) none++; else counts[v]++; }); });
+    return { grid: grid, counts: counts, none: none };
+  }
+
   var api = {
+    detectRegions: detectRegions,
     STRUCTURES: STRUCTURES, DEFAULTS: DEFAULTS, byId: byId,
     toGray: toGray, adjust: adjust, quantize: quantize,
     structureMap: structureMap, threshold: threshold, dither: dither,

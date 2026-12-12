@@ -100,4 +100,30 @@
     var vals = m.map(function (row) { return C.rowToValue(row, o); });
     a.deepEqual(C.buildMatrix(vals, o).matrix, m);
   });
+  test('detectRegions: finds each structure of a two-region design and nothing else', function (a) {
+    var plain = J.byId('plain').m, satin = J.byId('warp-satin5').m;
+    // 10 picks × 20 ends: plain on the left half, 5-end satin on the right half.
+    var m = [];
+    for (var r = 0; r < 10; r++) {
+      var row = [];
+      for (var c = 0; c < 20; c++) row.push(c < 10 ? plain[r % 2][c % 2] : satin[r % 5][c % 5]);
+      m.push(row);
+    }
+    var R = J.detectRegions(m), iPlain = J.STRUCTURES.indexOf(J.byId('plain')), iSat = J.STRUCTURES.indexOf(J.byId('warp-satin5'));
+    a.equal(R.grid[3][2], iPlain); a.equal(R.grid[3][17], iSat);
+    a.equal(R.counts[iPlain] + R.counts[iSat] + R.none, 200);
+    a.ok(R.counts[iPlain] >= 80 && R.counts[iSat] >= 80, 'most cells labelled: ' + R.counts[iPlain] + '/' + R.counts[iSat]);
+  });
+  test('detectRegions: every library structure tiled alone is recognised everywhere', function (a) {
+    J.STRUCTURES.forEach(function (st, i) {
+      var m = [];
+      for (var r = 0; r < 60; r++) {          // 60 = a multiple of every structure size: no seam
+        var row = [];
+        for (var c = 0; c < 60; c++) row.push(st.m[r % st.m.length][c % st.m[0].length]);
+        m.push(row);
+      }
+      var R = J.detectRegions(m);
+      a.equal(R.counts[i], 3600, st.id);
+    });
+  });
 })();

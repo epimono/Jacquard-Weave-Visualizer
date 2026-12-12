@@ -353,4 +353,18 @@
     a.equal(res.remaining.length, 0);
     a.ok(res.changes.length <= 40, 'changes ' + res.changes.length);
   });
+  test('faceFloatLengths: warp floats on warp-up cells, weft floats elsewhere, cyclic', function (a) {
+    var C = window.WeaveCore;
+    a.deepEqual(C.faceFloatLengths([[1, 0], [0, 1]]), [[1, 1], [1, 1]]);
+    // 3/1 twill: every warp-up cell is in a warp float of 3, every weft-up cell a weft float of 1.
+    var t = [[1, 1, 1, 0], [0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1]];
+    C.faceFloatLengths(t).forEach(function (row, r) {
+      row.forEach(function (len, c) { a.equal(len, t[r][c] ? 3 : 1, r + ',' + c); });
+    });
+    // Wrapping run and a dead pick.
+    var m = [[0, 1, 0, 0], [1, 1, 1, 1]];
+    var L = C.faceFloatLengths(m);
+    a.equal(L[0][0], 3, 'weft run wraps 2→3→0'); a.equal(L[0][2], 3);
+    a.equal(L[1][0], 1, 'warp in column 0 is up only in row 1'); a.equal(L[0][1], Infinity, 'column 1 never goes down');
+  });
 })();

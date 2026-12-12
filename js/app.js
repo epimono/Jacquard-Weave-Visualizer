@@ -53,9 +53,21 @@
     floatLimit: 6,       // longest allowed float (float control)
     // Supplementary pattern weft (see js/brocade.js). motif: 0/1 matrix, 1 = pattern on the face.
     brocade: null,
-    showFloats: true     // outline floats longer than the limit in the unit
+    showFloats: true,    // outline floats longer than the limit in the unit
+    // Look and analysis views (see PROJECT.md "Visual effects"):
+    side: 'face',        // which side of the cloth both windows show ('face' | 'back')
+    light: 45,           // light direction in degrees (0 = from the top); 45 = neutral
+    texture: 'none',     // yarn texture: 'none' | 'twist' | 'strands'
+    weftSpacing: 100,    // pick spacing as % of end spacing (repeat window)
+    distance: 0,         // "view from a distance" blur, 0–100 (repeat window, screen only)
+    overlay: 'none'      // unit overlay: 'none' | 'floats' | 'regions'
   };
+  var LOOK_DEFAULTS = { side: 'face', light: 45, texture: 'none', weftSpacing: 100, distance: 0, overlay: 'none' };
+  var TEXTURES = { none: 'n', twist: 't', strands: 's' };
+  var OVERLAYS = { none: 'n', floats: 'f', regions: 'r' };
+  function keyOf(map, code) { for (var k in map) if (map[k] === code) return k; return null; }
 
+  // The brocade's face/back view follows state.side (kept in b.view for older files).
   var BROCADE_DEFAULTS = { on: false, mode: 'continuous', ratio: 1, tie: 4, step: 2, color: '#c9a227',
     view: 'face', edit: 'ground' };
   function defaultBrocade() {
@@ -72,7 +84,9 @@
    'oneMeans', 'warpColors', 'addWarpColor', 'removeWarpColor', 'warpOrder',
    'weftColors', 'addWeftColor', 'removeWeftColor', 'weftOrder', 'unitCell', 'repeatCell', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
    'floatLimit', 'showFloats', 'bindFloats', 'undoBind', 'floatStatus',
-   'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brView', 'brEdit',
+   'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit',
+   'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue', 'distance',
+   'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd',
    'unitStyle', 'repeatStyle', 'cover', 'palette',
    'saveJson', 'loadJson', 'copyLink', 'unitView', 'analysis', 'repeatView', 'repeatInfo',
    'exportUnit', 'exportRepeat'].forEach(function (id) { el[id] = $(id); });
@@ -185,7 +199,7 @@
 
     if (!state.values.length) {
       el.unitView.innerHTML = ''; el.repeatView.innerHTML = ''; el.analysis.innerHTML = '';
-      current.layout = null; current.unitSvg = current.repeatSvg = '';
+      current.layout = null; current.unitSvg = current.repeatSvg = ''; current.unitOpts = null;
       el.repeatInfo.textContent = '';
       updateHash();
       return;
@@ -197,61 +211,266 @@
       ? disp.matrix.map(function (_, r) { return Core.valueToCode(state.values[r % state.values.length], opts.width); }) : [];
     var longFloats = Core.findLongFloats(built.matrix, state.floatLimit);
     renderFloatStatus(longFloats);
-    var brocadeOpt = disp.rows ? { rows: disp.rows, color: state.brocade.color } : null;
-    var u = Render.unitSVG(disp.matrix, {
+    current.weftColors = weft.colors;
+    var overlay = overlayModel(disp.matrix);
+    var moved = disp.tiled || disp.back;   // the ground unit's coordinates no longer apply
+    current.longFloats = longFloats;
+    current.unitOpts = {
       cell: state.unitCell, warpColors: disp.warpColors, weftColors: weft.colors, values: shown,
-      style: state.unitStyle, cover: state.cover / 100,
-      // Float outlines and binding dots refer to the ground unit; hidden while it is tiled.
-      longFloats: state.showFloats && !disp.tiled ? longFloats : null,
-      bound: disp.tiled ? [] : bindState.points,
-      brocade: brocadeOpt
-    });
-    current.unitSvg = u.svg;
-    current.layout = u.layout;
-    el.unitView.innerHTML = u.svg;
+      style: state.unitStyle, cover: state.cover / 100, light: state.light, texture: state.texture,
+      // Float outlines and binding dots refer to the ground unit; hidden while it is tiled or turned over.
+      longFloats: state.showFloats && !moved ? longFloats : null,
+      bound: moved ? [] : bindState.points,
+      brocade: disp.rows ? { rows: disp.rows, color: state.brocade.color } : null,
+      cellOverlay: overlay
+    };
 
-    current.repeatSvg = Render.repeatSVG(disp.matrix, {
-      cell: state.repeatCell, warpColors: disp.warpColors, weftColors: weft.colors, brocade: brocadeOpt,
+    current.repeatOpts = {
+      cell: state.repeatCell, warpColors: disp.warpColors, weftColors: weft.colors, brocade: current.unitOpts.brocade,
       nx: state.nx, ny: state.ny,
       ends: state.repeatMode === 'threads' ? state.ends : 0,
       picks: state.repeatMode === 'threads' ? state.picks : 0,
       showBorders: state.showBorders, showGrid: state.showGrid,
-      style: state.repeatStyle, cover: state.cover / 100
-    });
-    el.repeatView.innerHTML = current.repeatSvg;
+      style: state.repeatStyle, cover: state.cover / 100, light: state.light, texture: state.texture,
+      weftSpacing: state.weftSpacing / 100
+    };
+    drawViews();
     el.repeatInfo.textContent = repeatSizeText(DW, DH) +
       fullRepeatText(warp.colors.length > 1 && colourRepeatX <= Render.MAX_TILE_ROWS ? colourRepeatX : 0,
                      weft.colors.length > 1 && colourRepeat <= Render.MAX_TILE_ROWS ? colourRepeat : 0);
 
     renderAnalysis(built.matrix);
     if (disp.info) el.analysis.insertAdjacentHTML('beforeend', brocadeAnalysisHTML(disp));
+    if (disp.back) {
+      el.analysis.insertAdjacentHTML('afterbegin', '<div class="msg warn">Showing the back of the cloth ' +
+        '(turned over left to right). The analysis describes the face; clicks do not edit the back.</div>');
+    }
+    renderInspector();
     updateHash();
   }
 
   /**
+   * Build both SVGs from the options render() prepared. Light and texture changes only
+   * call this (no re-analysis), so the light can be turned smoothly.
+   */
+  function drawViews() {
+    if (!current.unitOpts) return;
+    current.unitOpts.light = current.repeatOpts.light = state.light;
+    var u = Render.unitSVG(current.disp.matrix, current.unitOpts);
+    current.unitSvg = u.svg;
+    current.layout = u.layout;
+    el.unitView.innerHTML = u.svg;
+    current.repeatSvg = Render.repeatSVG(current.disp.matrix, current.repeatOpts);
+    el.repeatView.innerHTML = current.repeatSvg;
+    applyDistance();
+    showHighlight();
+  }
+
+  /** Distance view: blur the repeat window as the eye would from further away (screen only). */
+  function applyDistance() {
+    var svg = el.repeatView.querySelector('svg');
+    if (!svg) return;
+    var px = state.distance / 100 * state.repeatCell * 1.6;
+    svg.style.filter = px > 0.05 ? 'blur(' + px.toFixed(2) + 'px)' : '';
+    svg.style.clipPath = px > 0.05 ? 'inset(0)' : '';   // keep the blur inside the cloth's edge
+  }
+
+  // ------------------------------------------------------- analysis overlays
+
+  // Heat map: one hue, light → dark as floats get longer (sequential blue ramp).
+  var HEAT = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+  // Regions: a fixed hue per structure family; the weft-faced twin of a warp-faced
+  // structure shares its hue and is hatched, so no more than six hues are needed.
+  var REGION_STYLE = {
+    'warp-satin5': ['#257de0', false], 'weft-sateen5': ['#257de0', true],
+    'twill31': ['#f47230', false], 'twill13': ['#f47230', true],
+    'twill21': ['#00b894', false], 'twill12': ['#00b894', true],
+    'twill22': ['#f2a600', false], 'plain': ['#ee7fac', false], 'basket22': ['#008a17', false]
+  };
+  var overlayCache = { key: '', data: null };
+
+  /** Heat-map step for a float length: 1 → lightest, limit+1 and longer → darkest. */
+  function heatStep(len, limit) {
+    if (len === Infinity || len > limit) return HEAT.length - 1;
+    return Math.min(HEAT.length - 2, Math.round((len - 1) / Math.max(1, limit - 1) * (HEAT.length - 2)));
+  }
+
+  /** Cell grid + styles for the unit overlay, and the legend under the unit. */
+  function overlayModel(m) {
+    var kind = state.overlay;
+    current.floatLengths = Core.faceFloatLengths(m);
+    if (kind === 'none' || !m.length) { el.overlayLegend.innerHTML = ''; current.regions = null; return null; }
+    if (kind === 'floats') {
+      current.regions = null;
+      var styles = {}, grid = current.floatLengths.map(function (row) {
+        return row.map(function (len) { return heatStep(len, state.floatLimit); });
+      });
+      HEAT.forEach(function (c, i) { styles[i] = { fill: c }; });
+      var lim = state.floatLimit, items = [];
+      for (var L = 1; L <= lim; L++) {
+        if (lim > 8 && L > 2 && L < lim - 1 && L % 2) continue;   // keep the legend short
+        items.push([HEAT[heatStep(L, lim)], String(L)]);
+      }
+      items.push([HEAT[HEAT.length - 1], '> ' + lim + ' or ∞']);
+      el.overlayLegend.innerHTML = '<span class="hint">Float length at each cell (warp floats where warp is up, weft floats elsewhere):</span> ' +
+        items.map(function (it) { return legendItem(it[0], false, it[1]); }).join('');
+      return { grid: grid, styles: styles, opacity: 0.85 };
+    }
+    var key = m.map(function (row) { return row.join(''); }).join('|');
+    if (overlayCache.key !== key) overlayCache = { key: key, data: Jq.detectRegions(m) };
+    var R = overlayCache.data;
+    current.regions = R.grid;
+    var rs = {}, total = m.length * m[0].length;
+    Jq.STRUCTURES.forEach(function (st, i) { rs[i] = { fill: REGION_STYLE[st.id][0], hatch: REGION_STYLE[st.id][1] }; });
+    var found = Jq.STRUCTURES.map(function (st, i) { return [st, R.counts[i]]; }).filter(function (x) { return x[1]; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    var pct = function (n) { var p = n / total * 100; return p < 1 ? '<1 %' : Math.round(p) + ' %'; };
+    el.overlayLegend.innerHTML = '<span class="hint">Weave regions (library structures found in windows of at least 4 × 4):</span> ' +
+      found.map(function (x) { var st = REGION_STYLE[x[0].id]; return legendItem(st[0], st[1], x[0].name + ' ' + pct(x[1])); }).join('') +
+      (R.none ? legendItem(null, false, 'other / none ' + pct(R.none)) : '');
+    return { grid: R.grid, styles: rs, opacity: 0.8 };
+  }
+
+  function legendItem(color, hatch, text) {
+    var sw = color ? '<i class="sw' + (hatch ? ' hatch' : '') + '" style="background-color:' + color + '"></i>'
+      : '<i class="sw none"></i>';
+    return '<span class="legend-item">' + sw + Render.escape(text) + '</span>';
+  }
+
+  // ----------------------------------------------- hover: highlight + cross-section
+
+  var hover = null;   // { r, c } in the displayed matrix
+
+  /** Thread highlight on both windows (DOM overlay, not part of the exported SVG). */
+  function showHighlight() {
+    [el.unitView, el.repeatView].forEach(function (box) {
+      var old = box.querySelector('g.hover-hl');
+      if (old) old.remove();
+    });
+    if (!hover || !current.layout) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var add = function (svg, rects) {
+      if (!svg) return;
+      var g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'hover-hl');
+      g.setAttribute('pointer-events', 'none');
+      rects.forEach(function (a) {
+        var r = document.createElementNS(NS, 'rect');
+        ['x', 'y', 'width', 'height'].forEach(function (k, i) { r.setAttribute(k, a[i]); });
+        r.setAttribute('fill', '#fff'); r.setAttribute('fill-opacity', a[4]);
+        r.setAttribute('stroke', '#e0457b'); r.setAttribute('stroke-width', a[5]);
+        g.appendChild(r);
+      });
+      svg.appendChild(g);
+    };
+    var L = current.layout, x0 = L.x0, y0 = L.y0, cl = L.cell;
+    add(el.unitView.querySelector('svg'), [
+      [x0, y0 + hover.r * cl, L.W * cl, cl, 0.12, 1.5],
+      [x0 + hover.c * cl, y0, cl, L.H * cl, 0.12, 1.5],
+      [x0 + hover.c * cl, y0 + hover.r * cl, cl, cl, 0, 2.5]
+    ]);
+    var svg = el.repeatView.querySelector('svg');
+    if (!svg) return;
+    var rc = state.repeatCell, ky = state.weftSpacing / 100;
+    var w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+    var rects = [];
+    for (var y = hover.r * rc; y * ky < h; y += L.H * rc) rects.push([0, y * ky, w, rc * ky, 0.16, 1]);
+    for (var x = hover.c * rc; x < w; x += L.W * rc) rects.push([x, 0, rc, h, 0.16, 1]);
+    add(svg, rects);
+  }
+
+  function renderInspector() {
+    var m = current.disp && current.disp.matrix;
+    if (!m || !m.length || !hover || hover.r >= m.length || hover.c >= m[0].length) {
+      hover = null;
+      el.hoverInfo.textContent = 'Point at the cloth (in either window) to see one pick and one end from the side.';
+      el.crossPick.innerHTML = el.crossEnd.innerHTML = '';
+      return;
+    }
+    var r = hover.r, c = hover.c, H = m.length, W = m[0].length;
+    var col = m.map(function (row) { return row[c]; });
+    var runs = function (arr, v) {
+      var best = 0;
+      Core.cyclicRuns(arr).forEach(function (x) { if (x.value === v) best = Math.max(best, x.length >= arr.length ? Infinity : x.length); });
+      return best;
+    };
+    var up = m[r][c] === 1, len = current.floatLengths[r][c];
+    var fmt = function (n) { return n === Infinity ? '∞' : String(n); };
+    var region = current.regions ? current.regions[r][c] : null;
+    var side = current.disp.back ? 'back, ' : '';
+    el.hoverInfo.textContent = 'Pick ' + (r + 1) + ', end ' + (c + 1) + ' (' + side + 'as shown): ' +
+      (up ? 'warp' : 'weft') + ' on top, in a ' + (up ? 'warp' : 'weft') + ' float of ' + fmt(len) + '. ' +
+      'Longest in this pick: weft ' + fmt(runs(m[r], 0)) + ', warp ' + fmt(runs(m[r], 1)) + '. ' +
+      'Longest in this end: warp ' + fmt(runs(col, 1)) + ', weft ' + fmt(runs(col, 0)) + '.' +
+      (region !== null ? ' Region: ' + (region >= 0 ? Jq.STRUCTURES[region].name : 'other') + '.' : '');
+    var cell = Math.max(8, Math.min(22, Math.floor(640 / Math.max(W, H))));
+    var weftCol = current.weftColors[r % current.weftColors.length];
+    var warpCols = current.disp.warpColors;
+    var endCol = warpCols[c % warpCols.length];
+    // Pick: the weft goes over an end where the cell is weft-up (0).
+    el.crossPick.innerHTML = Render.crossSectionSVG(m[r].map(function (x) { return 1 - x; }), {
+      cell: cell, color: weftCol, mark: c,
+      crossColors: m[r].map(function (_, k) { return warpCols[k % warpCols.length]; }),
+      label: 'Pick ' + (r + 1) + ' seen from the side (front of the cloth up); circles are the ends'
+    });
+    el.crossEnd.innerHTML = Render.crossSectionSVG(col, {
+      cell: cell, color: endCol, mark: r,
+      crossColors: col.map(function (_, k) { return current.weftColors[k % current.weftColors.length]; }),
+      label: 'End ' + (c + 1) + ' seen from the side, pick 1 on the left; circles are the picks'
+    });
+  }
+
+  function hoverFromUnit(evt) {
+    var hit = cellAt(evt);
+    return hit;
+  }
+  function hoverFromRepeat(evt) {
+    var svg = el.repeatView.querySelector('svg');
+    if (!svg || !current.disp) return null;
+    var b = svg.getBoundingClientRect();
+    var rc = state.repeatCell, ky = state.weftSpacing / 100;
+    var c = Math.floor((evt.clientX - b.left) / rc), r = Math.floor((evt.clientY - b.top) / (rc * ky));
+    if (c < 0 || r < 0 || evt.clientX > b.right || evt.clientY > b.bottom) return null;
+    var m = current.disp.matrix;
+    return { r: r % m.length, c: c % m[0].length };
+  }
+  function setHover(hit) {
+    if (!hit || (hover && hover.r === hit.r && hover.c === hit.c)) return;
+    hover = hit;
+    renderInspector();
+    showHighlight();
+  }
+  el.unitView.addEventListener('pointermove', function (evt) { setHover(hoverFromUnit(evt)); });
+  el.repeatView.addEventListener('pointermove', function (evt) { setHover(hoverFromRepeat(evt)); });
+
+  /**
    * What the windows show: the ground alone, or (brocade on) the ground tiled to the
-   * brocade unit with pattern-weft rows, optionally seen from the back.
+   * brocade unit with pattern-weft rows; either seen from the face or the back.
    */
   function displayModel(ground, warpColors, msgs) {
     var b = state.brocade;
-    var plain = { matrix: ground, rows: null, warpColors: warpColors, tiled: false, back: false, info: null };
-    if (!b.on || !ground.length) return plain;
-    var B = Brocade.build(ground, b.motif, b);
-    if (B.error) { msgs.push(['error', B.error]); return plain; }
-    var out = { matrix: B.matrix, rows: B.rows, warpColors: warpColors, tiled: true, back: false,
-      info: Brocade.analyze(B.rows), unitW: B.unitW, unitH: B.unitH };
-    if (b.view === 'back') {
+    var out = { matrix: ground, rows: null, warpColors: warpColors, tiled: false, back: false, info: null };
+    if (b.on && ground.length) {
+      var B = Brocade.build(ground, b.motif, b);
+      if (B.error) msgs.push(['error', B.error]);
+      else {
+        out = { matrix: B.matrix, rows: B.rows, warpColors: warpColors, tiled: true, back: false,
+          info: Brocade.analyze(B.rows), unitW: B.unitW, unitH: B.unitH };
+      }
+    }
+    if (state.side === 'back' && ground.length) {
       // Widen to the full warp-colour repeat first so the mirrored colours stay exact.
-      var len = warpColors.length, Wd = B.unitW, Cw = Render.tileRows(Wd, len), m = B.matrix, rows = B.rows;
+      var len = warpColors.length, Wd = out.matrix[0].length, Cw = Render.tileRows(Wd, len), m = out.matrix, rows = out.rows;
       if (Cw > Wd) {
         m = m.map(function (row) { var o = []; for (var c = 0; c < Cw; c++) o.push(row[c % Wd]); return o; });
-        rows = rows.map(function (row) {
+        rows = rows && rows.map(function (row) {
           if (!row) return null;
           var o = new Uint8Array(Cw); for (var c = 0; c < Cw; c++) o[c] = row[c % Wd]; return o;
         });
       }
-      var bv = Brocade.backView(m, rows);
-      out.matrix = bv.matrix; out.rows = bv.rows; out.back = true;
+      // The back: columns mirrored (turned over left↔right), every crossing swapped.
+      var bv = Brocade.backView(m, rows || []);
+      out.matrix = bv.matrix; out.rows = rows ? bv.rows : null; out.back = true;
       out.warpColors = [];
       for (var c = 0; c < Cw; c++) out.warpColors.push(warpColors[(Cw - 1 - c) % len]);
     }
@@ -446,8 +665,80 @@
     el.floatLimit.value = state.floatLimit;
     el.showFloats.checked = state.showFloats;
     writeBrocadeControls();
+    writeLookControls();
     el.picks.value = valuesText();
   }
+
+  // ------------------------------------------------------------- look
+
+  function writeLookControls() {
+    el.side.value = state.side;
+    el.light.value = state.light;
+    el.lightValue.textContent = lightName(state.light);
+    el.texture.value = state.texture;
+    el.weftSpacing.value = state.weftSpacing;
+    el.weftSpacingValue.textContent = state.weftSpacing + ' %';
+    el.distance.value = state.distance;
+    el.overlay.value = state.overlay;
+  }
+
+  function lightName(a) {
+    var names = ['top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left', 'top left'];
+    return a + '° (from the ' + names[Math.round(((a % 360) + 360) % 360 / 45) % 8] + ')';
+  }
+
+  /** Look settings that only change the drawing (no re-analysis). */
+  function readLight() {
+    state.light = clampInt(el.light.value, 0, 359);
+    el.lightValue.textContent = lightName(state.light);
+    scheduleDraw();
+    updateHash();
+  }
+  var drawPending = false;
+  function scheduleDraw() {
+    if (drawPending) return;
+    drawPending = true;
+    requestAnimationFrame(function () { drawPending = false; drawViews(); });
+  }
+
+  function readLook() {
+    state.side = el.side.value === 'back' ? 'back' : 'face';
+    state.brocade.view = state.side;
+    state.texture = TEXTURES[el.texture.value] ? el.texture.value : 'none';
+    state.weftSpacing = clampInt(el.weftSpacing.value, 50, 200);
+    el.weftSpacingValue.textContent = state.weftSpacing + ' %';
+    state.overlay = OVERLAYS[el.overlay.value] ? el.overlay.value : 'none';
+    render();
+  }
+  ['side', 'texture', 'weftSpacing', 'overlay'].forEach(function (id) {
+    el[id].addEventListener('input', readLook);
+    el[id].addEventListener('change', readLook);
+  });
+  el.light.addEventListener('input', readLight);
+  el.distance.addEventListener('input', function () {
+    state.distance = clampInt(el.distance.value, 0, 100);
+    applyDistance();
+    updateHash();
+  });
+
+  // "Turn the light": sweep the light round once, slowly enough to watch a damask flip.
+  var spin = null;
+  el.spinLight.addEventListener('click', function () {
+    if (spin) { cancelAnimationFrame(spin.raf); spin = null; el.spinLight.textContent = 'Turn the light'; updateHash(); return; }
+    el.spinLight.textContent = 'Stop';
+    spin = { t0: performance.now(), a0: state.light, raf: 0 };
+    var step = function (t) {
+      if (!spin) return;
+      var a = Math.round(spin.a0 + (t - spin.t0) / 8000 * 360);   // one turn in 8 s
+      if (a - spin.a0 >= 360) { a = spin.a0; spin = null; el.spinLight.textContent = 'Turn the light'; }
+      state.light = ((a % 360) + 360) % 360;
+      el.light.value = state.light;
+      el.lightValue.textContent = lightName(state.light);
+      drawViews();
+      if (spin) spin.raf = requestAnimationFrame(step); else updateHash();
+    };
+    spin.raf = requestAnimationFrame(step);
+  });
 
   /** Show the active repeat-size pair (threads or units) in the two size inputs. */
   function writeRepeatSize() {
@@ -550,7 +841,6 @@
     el.brTie.value = b.tie;
     el.brStep.value = b.step;
     el.brColor.value = b.color;
-    el.brView.value = b.view;
     el.brEdit.value = b.edit;
   }
 
@@ -563,11 +853,10 @@
     b.tie = clampInt(el.brTie.value, 2, 16);
     b.step = clampInt(el.brStep.value, 0, 15);
     if (HEX.test(el.brColor.value)) b.color = el.brColor.value;
-    b.view = el.brView.value === 'back' ? 'back' : 'face';
     b.edit = el.brEdit.value === 'motif' ? 'motif' : 'ground';
     render();
   }
-  ['brOn', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brView', 'brEdit'].forEach(function (id) {
+  ['brOn', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit'].forEach(function (id) {
     el[id].addEventListener('input', readBrocade);
     el[id].addEventListener('change', readBrocade);
   });
@@ -755,6 +1044,17 @@
     return b;
   }
 
+  /** Look settings from a JSON "view" object; missing fields take defaults. */
+  function lookFrom(v, brocadeView) {
+    state.side = v.side === 'back' || (!v.side && brocadeView === 'back') ? 'back' : 'face';
+    state.brocade.view = state.side;
+    state.light = typeof v.light === 'number' && isFinite(v.light) ? clampInt(v.light, 0, 359) : LOOK_DEFAULTS.light;
+    state.texture = TEXTURES[v.texture] ? v.texture : 'none';
+    state.weftSpacing = v.weftSpacing ? clampInt(v.weftSpacing, 50, 200) : 100;
+    state.distance = v.distance ? clampInt(v.distance, 0, 100) : 0;
+    state.overlay = OVERLAYS[v.overlay] ? v.overlay : 'none';
+  }
+
   function toJSON() {
     var o = {
       format: 'weave-lift-plan',
@@ -773,8 +1073,10 @@
       brocade: {
         on: state.brocade.on, motif: matrixToCodes(state.brocade.motif), mode: state.brocade.mode,
         ratio: state.brocade.ratio, tie: state.brocade.tie, step: state.brocade.step,
-        color: state.brocade.color, view: state.brocade.view
-      }
+        color: state.brocade.color, view: state.side
+      },
+      view: { side: state.side, light: state.light, texture: state.texture, weftSpacing: state.weftSpacing,
+              distance: state.distance, overlay: state.overlay }
     };
     return o;
   }
@@ -826,6 +1128,7 @@
       }
       if (o.floats && o.floats.limit) state.floatLimit = clampInt(o.floats.limit, 3, 64);
       state.brocade = brocadeFrom(o.brocade);
+      lookFrom(o.view || {}, state.brocade.view);
       if (o.style) {
         state.unitStyle = styleOr(o.style.unit, state.unitStyle);
         state.repeatStyle = styleOr(o.style.repeat, state.repeatStyle);
@@ -878,6 +1181,13 @@
         q.set('bm', matrixToCodes(b.motif).join('.'));
         q.set('bc', b.color.slice(1));
       }
+      // Look: only what differs from the defaults.
+      if (state.side === 'back') q.set('sd', 'b');
+      if (state.light !== LOOK_DEFAULTS.light) q.set('la', String(state.light));
+      if (state.texture !== 'none') q.set('tx', TEXTURES[state.texture]);
+      if (state.weftSpacing !== 100) q.set('ws', String(state.weftSpacing));
+      if (state.distance) q.set('db', String(state.distance));
+      if (state.overlay !== 'none') q.set('ov', OVERLAYS[state.overlay]);
       lastHash = '#' + q.toString();
       try { history.replaceState(null, '', lastHash); } catch (e) { /* file:// in some browsers */ }
     }, 150);
@@ -931,6 +1241,12 @@
       motif: q.has('bm') ? q.get('bm').split('.') : null
     } : null);
     brocadeErrors = [];
+    lookFrom({
+      side: q.get('sd') === 'b' ? 'back' : null,
+      light: q.has('la') ? +q.get('la') : undefined,
+      texture: keyOf(TEXTURES, q.get('tx')), weftSpacing: +q.get('ws') || 0, distance: +q.get('db') || 0,
+      overlay: keyOf(OVERLAYS, q.get('ov'))
+    }, state.brocade.view);
     return true;
   }
 

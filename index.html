@@ -148,6 +148,46 @@
       </section>
 
       <section class="card">
+        <h2>Look</h2>
+        <div class="row">
+          <label for="side">Side</label>
+          <select id="side">
+            <option value="face">face</option>
+            <option value="back">back (cloth turned over)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="light">Light from</label>
+          <input type="range" id="light" min="0" max="359" value="45"
+                 title="Direction the light comes from. Silk floats lying across the light shine; those along it go dark, so a damask figure flips.">
+        </div>
+        <div class="row">
+          <span id="lightValue" class="hint"></span>
+          <button type="button" id="spinLight" title="Turn the light once round the cloth">Turn the light</button>
+        </div>
+        <p class="hint">Light affects the silk style most and woven vinyl a little.</p>
+        <div class="row">
+          <label for="texture">Yarn texture</label>
+          <select id="texture">
+            <option value="none">smooth</option>
+            <option value="twist">twisted yarn</option>
+            <option value="strands">fine filaments</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="weftSpacing">Pick spacing</label>
+          <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
+                 title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
+          <span id="weftSpacingValue" class="hint">100 %</span>
+        </div>
+        <div class="row">
+          <label for="distance">View from afar</label>
+          <input type="range" id="distance" min="0" max="100" value="0"
+                 title="Blurs the repeat window the way the eye mixes thread colours from a distance (not exported)">
+        </div>
+      </section>
+
+      <section class="card">
         <h2>Pattern weft (brocade)</h2>
         <label class="check"><input type="checkbox" id="brOn"> Add an extra pattern weft that floats over the ground to make a figure</label>
         <p class="hint">Brocade in the weaver's sense: the figure comes from a supplementary weft. Without it, your picks alone still make a jacquard figure (e.g. satin on satin = damask).</p>
@@ -188,11 +228,7 @@
           <div class="row">
             <span class="label">Pattern colour</span>
             <input type="color" id="brColor" value="#c9a227" aria-label="Pattern weft colour">
-            <label for="brView">Show</label>
-            <select id="brView">
-              <option value="face">face</option>
-              <option value="back">back</option>
-            </select>
+            <span class="hint">(face or back: see Look)</span>
           </div>
           <div class="row">
             <label for="brEdit">Clicks in the unit edit</label>
@@ -289,6 +325,20 @@
           <button type="button" id="undoBind" hidden>Undo</button>
         </div>
         <div id="floatStatus" class="hint" aria-live="polite"></div>
+        <div class="row overlay-control">
+          <label for="overlay">Overlay</label>
+          <select id="overlay">
+            <option value="none">none</option>
+            <option value="floats">float lengths (heat map)</option>
+            <option value="regions">weave regions</option>
+          </select>
+        </div>
+        <div id="overlayLegend" class="legend"></div>
+        <div class="inspector">
+          <div id="hoverInfo" class="hint" aria-live="polite"></div>
+          <div id="crossPick" class="cross"></div>
+          <div id="crossEnd" class="cross"></div>
+        </div>
       </section>
 
       <section class="card view">

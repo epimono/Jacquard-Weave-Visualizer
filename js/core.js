@@ -390,6 +390,32 @@
   }
 
   /**
+   * Length of the float seen on the face at each cell (tiled cloth, cyclic): a warp-up
+   * cell belongs to a warp float (its run down the column), a weft-up cell to a weft
+   * float (its run along the row). A thread that never interlaces gives Infinity.
+   * Returns H rows of W numbers.
+   */
+  function faceFloatLengths(m) {
+    var H = m.length, W = H ? m[0].length : 0;
+    var out = m.map(function () { return new Array(W).fill(0); });
+    for (var r = 0; r < H; r++) {
+      cyclicRuns(m[r]).forEach(function (run) {
+        if (run.value !== 0) return;
+        var len = run.length >= W ? Infinity : run.length;
+        for (var k = 0; k < run.length; k++) out[r][(run.start + k) % W] = len;
+      });
+    }
+    for (var c = 0; c < W; c++) {
+      cyclicRuns(line(m, 'warp', c)).forEach(function (run) {
+        if (run.value !== 1) return;
+        var len = run.length >= H ? Infinity : run.length;
+        for (var k = 0; k < run.length; k++) out[(run.start + k) % H][c] = len;
+      });
+    }
+    return out;
+  }
+
+  /**
    * Every float longer than `limit` in the tiled cloth (cyclic in both directions).
    * Weft floats run along a row (dir 'weft', index = row); warp floats down a
    * column (dir 'warp', index = column). value 1 = warp on top, 0 = weft on top.
@@ -535,6 +561,7 @@
     lcm: lcm,
     cyclicRuns: cyclicRuns,
     findLongFloats: findLongFloats,
+    faceFloatLengths: faceFloatLengths,
     bindFloats: bindFloats,
     parseColorOrder: parseColorOrder
   };

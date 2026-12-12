@@ -148,35 +148,105 @@
     }).join('');
   }
 
+  // ------------------------------------------------------------ light
+
+  /** Light azimuth in degrees (0 = light from the top, i.e. along the warp; 90 = from the right). */
+  function lightAngle(a) { a = Number(a); return isFinite(a) ? a : 45; }
+
+  /**
+   * How much the light brightens (+) or dims (−) each yarn system, from −1 to 1, times a
+   * style strength. A smooth filament glints most when it lies across the light (the
+   * specular line of a cylinder runs along it), so warp (vertical) peaks with light from
+   * the side and weft (horizontal) with light from the top; at 45° both are neutral.
+   */
+  function lightGains(angle, silk) {
+    var k = silk ? 0.34 : 0.14, c2 = Math.cos(2 * lightAngle(angle) * Math.PI / 180);
+    return { warp: -c2 * k, weft: c2 * k };
+  }
+  function lightAdjust(col, gain) {
+    if (!gain) return col;
+    return gain > 0 ? lighten(col, gain) : darken(col, -gain * 0.85);
+  }
+
+  /**
+   * Yarn texture for the "over" yarns: a <pattern> holding the yarn's shading gradient plus
+   * fine lines, either diagonal (twisted yarn) or along the yarn (silk filaments).
+   * Tiles are one cell across the yarn and line up with the cell grid (look.x0/y0).
+   */
+  function texturePattern(id, gradId, dir, look) {
+    var cell = look.cell, yw = cell * look.cover, inset = (cell - yw) / 2;
+    var twist = look.texture === 'twist', p = twist ? yw * 0.9 : cell;
+    var f = function (n) { return +n.toFixed(2); };
+    var lines = [];
+    if (twist) {
+      for (var k = -1; k <= 1; k++) {
+        lines.push(['M', inset, (k + 1) * p, 'L', inset + yw, k * p, '#fff', 0.2]);
+        lines.push(['M', inset, (k + 1.5) * p, 'L', inset + yw, (k + 0.5) * p, '#000', 0.16]);
+      }
+    } else {
+      for (var i = 0; i < 6; i++) {
+        var x = inset + yw * (i + 0.5) / 6;
+        lines.push(['M', x, 0, 'L', x, p, i % 2 ? '#000' : '#fff', i % 2 ? 0.1 : 0.14]);
+      }
+    }
+    var sw = f(twist ? p * 0.16 : yw * 0.045);
+    // Lines are written for a vertical (warp) yarn; the weft swaps x and y.
+    var body = '<rect x="' + f(inset) + '" y="0" width="' + f(yw) + '" height="' + f(p) + '" fill="url(#' + gradId + ')"/>';
+    var path = lines.map(function (l) {
+      return '<path d="M' + f(l[1]) + ' ' + f(l[2]) + 'L' + f(l[4]) + ' ' + f(l[5]) + '" stroke="' + l[6] +
+        '" stroke-opacity="' + l[7] + '" stroke-width="' + sw + '"/>';
+    }).join('');
+    var inner = '<clipPath id="' + id + '-c"><rect x="' + f(inset) + '" y="0" width="' + f(yw) + '" height="' + f(p) + '"/></clipPath>' +
+      body + '<g clip-path="url(#' + id + '-c)">' + path + '</g>';
+    if (dir === 'warp') {
+      return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" x="' + f(look.x0 || 0) + '" y="' + f(look.y0 || 0) +
+        '" width="' + f(cell) + '" height="' + f(p) + '">' + inner + '</pattern>';
+    }
+    // Weft: the same tile mirrored about the diagonal (swap x/y), so lines run the other way.
+    return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" x="' + f(look.x0 || 0) + '" y="' + f(look.y0 || 0) +
+      '" width="' + f(p) + '" height="' + f(cell) + '"><g transform="matrix(0 1 1 0 0 0)">' +
+      inner.replace('fill="url(#' + gradId + ')"', 'fill="url(#' + gradId + '-t)"') + '</g></pattern>' +
+      // The weft gradient runs top→bottom; inside the swapped tile it must run left→right.
+      '<linearGradient id="' + gradId + '-t" href="#' + gradId + '" x1="0" y1="0" x2="1" y2="0"/>';
+  }
+
   /**
    * <defs> content for the woven styles. ids is the object from wovenIds().
    * silk: silk thread shading, softer float-end dips and a diagonal sheen instead of grain.
    */
-  function wovenDefs(ids, warp, scheme, brocadeColor, silk, sheenSize) {
+  function wovenDefs(ids, warp, scheme, brocadeColor, silk, sheenSize, look) {
     var g = [];
-    var yarnStops_ = silk ? silkStops : yarnStops;
+    look = look || {};
+    var gain = lightGains(look.light, silk);
+    var stopsFn = silk ? silkStops : yarnStops;
+    // Light direction: warp yarns (and the horizontal yarns: weft, pattern weft) are lit
+    // or shaded as wholes, so a figure made of warp floats against weft floats flips.
+    var yarnStops_ = function (col, under) { return stopsFn(col, under); };
+    var warpStops = function (col, under) { return stopsFn(lightAdjust(col, gain.warp), under); };
+    var weftStops = function (col, under) { return stopsFn(lightAdjust(col, gain.weft), under); };
     if (brocadeColor) {
       // Pattern weft: same yarn model, a little brighter so it reads as a raised, glossy float.
       var bc = normHex(brocadeColor);
-      g.push('<linearGradient id="' + ids.broc + '" x1="0" y1="0" x2="0" y2="1">' + yarnStops_(lighten(bc, silk ? 0.1 : 0.06), false) + '</linearGradient>');
-      g.push('<linearGradient id="' + ids.brocU + '" x1="0" y1="0" x2="0" y2="1">' + yarnStops_(bc, true) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.broc + '" x1="0" y1="0" x2="0" y2="1">' + weftStops(lighten(bc, silk ? 0.1 : 0.06), false) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.brocU + '" x1="0" y1="0" x2="0" y2="1">' + weftStops(bc, true) + '</linearGradient>');
       g.push('<linearGradient id="' + ids.brocShade + '" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></linearGradient>');
     }
     // Vertical yarns (warp) are shaded across x; horizontal (weft) across y.
     warp.palette.forEach(function (col, i) {
-      g.push('<linearGradient id="' + ids.warp[i] + '" x1="0" y1="0" x2="1" y2="0">' + yarnStops_(col, false) + '</linearGradient>');
-      g.push('<linearGradient id="' + ids.warpU[i] + '" x1="0" y1="0" x2="1" y2="0">' + yarnStops_(col, true) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.warp[i] + '" x1="0" y1="0" x2="1" y2="0">' + warpStops(col, false) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.warpU[i] + '" x1="0" y1="0" x2="1" y2="0">' + warpStops(col, true) + '</linearGradient>');
     });
     scheme.palette.forEach(function (col, i) {
-      g.push('<linearGradient id="' + ids.weft[i] + '" x1="0" y1="0" x2="0" y2="1">' + yarnStops_(col, false) + '</linearGradient>');
-      g.push('<linearGradient id="' + ids.weftU[i] + '" x1="0" y1="0" x2="0" y2="1">' + yarnStops_(col, true) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.weft[i] + '" x1="0" y1="0" x2="0" y2="1">' + weftStops(col, false) + '</linearGradient>');
+      g.push('<linearGradient id="' + ids.weftU[i] + '" x1="0" y1="0" x2="0" y2="1">' + weftStops(col, true) + '</linearGradient>');
     });
     if (silk) {
       // Silk shimmer: broad diagonal bands of light and shade, reflected so they repeat smoothly.
-      var S = Math.max(80, sheenSize || 240);
-      g.push('<linearGradient id="' + ids.sheen + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + S + '" y2="' +
-        Math.round(S * 0.55) + '" spreadMethod="reflect">' +
+      // The bands run across the light direction (default 45° gives the original ~29° slope).
+      var S = Math.max(80, sheenSize || 240), phi = (lightAngle(look.light) - 16) * Math.PI / 180;
+      g.push('<linearGradient id="' + ids.sheen + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' +
+        +(S * Math.cos(phi)).toFixed(1) + '" y2="' + +(S * Math.sin(phi)).toFixed(1) + '" spreadMethod="reflect">' +
         '<stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>' +
         '<stop offset="1" stop-color="#000" stop-opacity="0.12"/></linearGradient>');
     }
@@ -186,6 +256,11 @@
     g.push('<linearGradient id="' + ids.capB + '" x1="0" y1="1" x2="0" y2="0">' + dip + '</linearGradient>');
     g.push('<linearGradient id="' + ids.capL + '" x1="0" y1="0" x2="1" y2="0">' + dip + '</linearGradient>');
     g.push('<linearGradient id="' + ids.capR + '" x1="1" y1="0" x2="0" y2="0">' + dip + '</linearGradient>');
+    ids.textured = look.texture === 'twist' || look.texture === 'strands';
+    if (ids.textured) {
+      warp.palette.forEach(function (col, i) { g.push(texturePattern(ids.warpT[i], ids.warp[i], 'warp', look)); });
+      scheme.palette.forEach(function (col, i) { g.push(texturePattern(ids.weftT[i], ids.weft[i], 'weft', look)); });
+    }
     // Fine surface grain of extruded/coated yarn.
     g.push('<filter id="' + ids.grain + '" x="0" y="0" width="100%" height="100%">' +
       '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/>' +
@@ -194,9 +269,13 @@
     return g.join('');
   }
 
+  /** Fill ids of the "over" yarns: the texture pattern when there is one, else the gradient. */
+  function overWarp(ids, i) { return ids.textured ? ids.warpT[i] : ids.warp[i]; }
+  function overWeft(ids, i) { return ids.textured ? ids.weftT[i] : ids.weft[i]; }
+
   function wovenIds(nWarp, nWeft) {
     var s = Math.random().toString(36).slice(2, 8);
-    var ids = { warp: [], warpU: [], weft: [], weftU: [] };
+    var ids = { warp: [], warpU: [], weft: [], weftU: [], warpT: [], weftT: [] };
     ['capT', 'capB', 'capL', 'capR', 'grain', 'broc', 'brocU', 'brocShade', 'sheen'].forEach(function (k) {
       ids[k] = 'wv-' + k + '-' + s;
     });
@@ -204,10 +283,12 @@
     for (i = 0; i < nWarp; i++) {
       ids.warp.push('wv-warp-' + s + '-' + i);
       ids.warpU.push('wv-warpU-' + s + '-' + i);
+      ids.warpT.push('wv-warpT-' + s + '-' + i);
     }
     for (i = 0; i < nWeft; i++) {
       ids.weft.push('wv-weft-' + s + '-' + i);
       ids.weftU.push('wv-weftU-' + s + '-' + i);
+      ids.weftT.push('wv-weftT-' + s + '-' + i);
     }
     return ids;
   }
@@ -238,14 +319,14 @@
 
     rect(x0, y0, W * cell, H * cell, gap);
     for (var c = 0; c < W; c++) rect(x0 + c * cell + inset, y0, yw, H * cell, url(ids.warpU[warp.idxOf(c)]));
-    for (var r = 0; r < H; r++) rect(x0, y0 + r * cell + inset, W * cell, yw, url(ids.weft[scheme.idxOf(r)]));
+    for (var r = 0; r < H; r++) rect(x0, y0 + r * cell + inset, W * cell, yw, url(overWeft(ids, scheme.idxOf(r))));
 
     for (r = 0; r < H; r++) {
       for (c = 0; c < W; c++) {
         var x = x0 + c * cell, y = y0 + r * cell;
         if (matrix[r][c] === 1) {
           rect(x, y + inset, cell, yw, url(ids.weftU[scheme.idxOf(r)]));
-          rect(x + inset, y, yw, cell, url(ids.warp[warp.idxOf(c)]));
+          rect(x + inset, y, yw, cell, url(overWarp(ids, warp.idxOf(c))));
           if (matrix[(r + H - 1) % H][c] !== 1) rect(x + inset, y, yw, cap, url(ids.capT));
           if (matrix[(r + 1) % H][c] !== 1) rect(x + inset, y + cell - cap, yw, cap, url(ids.capB));
         } else {
@@ -284,7 +365,7 @@
         if (matrix[r][c] !== 1) { r++; continue; }
         start = r;
         while (r < H && matrix[r][c] === 1) r++;
-        rect(x0 + c * cell + inset, y0 + start * cell, yw, (r - start) * cell, url(ids.warp[warp.idxOf(c)]));
+        rect(x0 + c * cell + inset, y0 + start * cell, yw, (r - start) * cell, url(overWarp(ids, warp.idxOf(c))));
       }
     }
     for (r = 0; r < H; r++) {                     // weft floats, merged along each pick
@@ -293,7 +374,7 @@
         if (matrix[r][c] !== 0) { c++; continue; }
         start = c;
         while (c < W && matrix[r][c] === 0) c++;
-        rect(x0 + start * cell, y0 + r * cell + inset, (c - start) * cell, yw, url(ids.weft[scheme.idxOf(r)]));
+        rect(x0 + start * cell, y0 + r * cell + inset, (c - start) * cell, yw, url(overWeft(ids, scheme.idxOf(r))));
       }
     }
     for (r = 0; r < H; r++) {
@@ -312,6 +393,41 @@
   }
 
   // ------------------------------------------------------------ brocade
+
+  /** Light/texture settings for wovenDefs, with the yarn geometry the texture tiles need. */
+  function lookOf(opts, silk, x0, y0) {
+    return { light: opts.light, texture: opts.texture, cell: opts.cell, x0: x0, y0: y0,
+      cover: silk ? 0.94 : Math.max(0.4, Math.min(1, opts.cover || 0.86)) };
+  }
+
+  /**
+   * A per-cell overlay (analysis maps): grid[r][c] is a key into `styles`
+   * ({ fill, hatch? }, or missing = nothing drawn). Equal neighbours in a row are merged.
+   * Hatched keys get thin white diagonal lines on top of their fill.
+   */
+  function cellOverlay(grid, cell, x0, y0, overlay) {
+    var styles = overlay.styles || {}, op = overlay.opacity || 0.82;
+    var hid = 'ovh-' + Math.random().toString(36).slice(2, 8);
+    var p = ['<g class="cell-overlay" shape-rendering="crispEdges"><defs><pattern id="' + hid +
+      '" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">' +
+      '<rect width="2" height="6" fill="#fff" fill-opacity="0.7"/></pattern></defs>'];
+    var hatched = [];
+    grid.forEach(function (row, r) {
+      var c = 0, W = row.length;
+      while (c < W) {
+        var start = c, v = row[c];
+        while (c < W && row[c] === v) c++;
+        var st = styles[v];
+        if (!st) continue;
+        var a = '<rect x="' + (x0 + start * cell) + '" y="' + (y0 + r * cell) + '" width="' + ((c - start) * cell) +
+          '" height="' + cell + '"';
+        p.push(a + ' fill="' + normHex(st.fill) + '" fill-opacity="' + op + '"/>');
+        if (st.hatch) hatched.push(a + ' fill="url(#' + hid + ')"/>');
+      }
+    });
+    p.push(hatched.join(''), '</g>');
+    return p.join('');
+  }
 
   /** Silk is densely set: threads fill the cell whatever the yarn-width slider says. */
   function silkOpts(opts) { return Object.assign({}, opts, { cover: 0.94 }); }
@@ -440,7 +556,7 @@
     if (woven) {
       var ids = wovenIds(warp.palette.length, scheme.palette.length);
       parts.push('<defs>' + wovenDefs(ids, warp, scheme, opts.brocade && opts.brocade.color, silk,
-        Math.max(W, H) * cell * 0.6) + '</defs>');
+        Math.max(W, H) * cell * 0.6, lookOf(opts, silk, x0, y0)) + '</defs>');
       parts.push(silk ? silkCells(matrix, x0, y0, cell, ids, warp, scheme) : wovenCells(matrix, x0, y0, opts, ids, warp, scheme));
       if (opts.brocade) parts.push(brocadeLayer(opts.brocade.rows, x0, y0, cell, silk ? silkOpts(opts) : opts, warp, ids));
       parts.push('<rect x="' + x0 + '" y="' + y0 + '" width="' + (W * cell) + '" height="' + (H * cell) +
@@ -452,6 +568,7 @@
       parts.push('<path d="' + gridPath(W, H, cell, x0, y0) + '" stroke="#888" stroke-opacity="0.55" stroke-width="1" fill="none"/>');
     }
 
+    if (opts.cellOverlay) parts.push(cellOverlay(opts.cellOverlay.grid, cell, x0, y0, opts.cellOverlay));
     if ((opts.longFloats && opts.longFloats.length) || (opts.bound && opts.bound.length)) {
       parts.push(floatOverlay(W, H, cell, x0, y0, opts.longFloats, opts.bound));
     }
@@ -521,14 +638,18 @@
     var byThreads = opts.ends > 0 && opts.picks > 0;
     var width = byThreads ? opts.ends * cell : uw * nx;
     var height = byThreads ? opts.picks * cell : uh * ny;
+    // Weft spacing ≠ 1: picks are set further apart (or closer) than ends; the whole cloth
+    // is stretched vertically, so the wefts (and their spacing) grow with it.
+    var ky = Math.max(0.25, Math.min(4, opts.weftSpacing || 1));
     var id = 'unit-' + Math.random().toString(36).slice(2, 8);
     var parts = [];
     var silk = opts.style === 'silk', woven = opts.style === 'woven' || silk;
     var ids = woven ? wovenIds(warp.palette.length, scheme.palette.length) : null;
-    parts.push('<svg xmlns="' + SVG_NS + '" width="' + width + '" height="' + height +
-      '" viewBox="0 0 ' + width + ' ' + height + '" shape-rendering="' + (woven ? 'auto' : 'crispEdges') + '">');
+    var outH = +(height * ky).toFixed(2);
+    parts.push('<svg xmlns="' + SVG_NS + '" width="' + width + '" height="' + outH +
+      '" viewBox="0 0 ' + width + ' ' + outH + '" shape-rendering="' + (woven ? 'auto' : 'crispEdges') + '">');
     parts.push('<defs>' + (woven ? wovenDefs(ids, warp, scheme, opts.brocade && opts.brocade.color, silk,
-      Math.max(width, height) * 0.5) : '') +
+      Math.max(width, height) * 0.5, lookOf(opts, silk, 0, 0)) : '') +
       '<pattern id="' + id + '" x="0" y="0" width="' + tw + '" height="' + th + '" patternUnits="userSpaceOnUse">');
     if (woven) {
       parts.push(silk ? silkCells(tile, 0, 0, cell, ids, warp, scheme) : wovenCells(tile, 0, 0, opts, ids, warp, scheme));
@@ -542,6 +663,7 @@
       parts.push('<path d="' + gridPath(Cn, T, cell, 0, 0) + '" stroke="#888" stroke-opacity="0.35" stroke-width="1" fill="none"/>');
     }
     parts.push('</pattern></defs>');
+    if (ky !== 1) parts.push('<g transform="scale(1 ' + ky + ')">');
     parts.push('<rect width="' + width + '" height="' + height + '" fill="url(#' + id + ')"/>');
     if (silk) {
       // Sheen over the whole cloth (not per tile), like light falling across a silk panel.
@@ -554,13 +676,67 @@
       var d = [];
       for (var x = 0; uw > 0 && x <= width; x += uw) d.push('M' + x + ' 0v' + height);
       for (var y = 0; uh > 0 && y <= height; y += uh) d.push('M0 ' + y + 'h' + width);
-      parts.push('<path d="' + d.join('') + '" stroke="#e0457b" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>');
+      parts.push('<path d="' + d.join('') + '" stroke="#e0457b" stroke-width="1.5" fill="none" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>');
     }
+    if (ky !== 1) parts.push('</g>');
     parts.push('</svg>');
     return parts.join('');
   }
 
-  var api = { unitSVG: unitSVG, repeatSVG: repeatSVG, escape: esc, mix: mix, darken: darken, lighten: lighten,
+  /**
+   * Side view (cross-section) of one thread through the cloth: the crossing threads are
+   * circles, the thread a wave passing over (over[k] = 1) or under (0) each of them.
+   * Circles it passes over are drawn before it, the others after, so it really goes under.
+   * opts: { cell (spacing), color (the thread), crossColors (array, one per crossing
+   *         thread), mark (index to point at, optional), label (text, optional) }.
+   */
+  function crossSectionSVG(over, opts) {
+    var n = over.length, s = opts.cell || 16, pad = 6;
+    var rad = s * 0.36, tw = Math.max(2, s * 0.34), amp = rad + tw / 2 + 0.5;
+    var top = opts.label ? 16 : 4, mid = top + amp + tw, h = mid + amp + tw + 14;
+    var w = pad * 2 + n * s;
+    var col = normHex(opts.color || '#888888');
+    var f = function (v) { return +v.toFixed(2); };
+    var xs = function (k) { return pad + (k + 0.5) * s; };
+    var ys = function (k) { return over[k] ? mid - amp : mid + amp; };
+    var d = ['M' + pad + ' ' + f(ys(0)), 'H' + f(xs(0))];
+    for (var k = 0; k + 1 < n; k++) {
+      if (over[k] === over[k + 1]) d.push('H' + f(xs(k + 1)));
+      else d.push('C' + f(xs(k) + s / 2) + ' ' + f(ys(k)) + ' ' + f(xs(k) + s / 2) + ' ' + f(ys(k + 1)) + ' ' +
+        f(xs(k + 1)) + ' ' + f(ys(k + 1)));
+    }
+    d.push('H' + f(w - pad));
+    var circles = function (want) {
+      var out = [];
+      for (var k = 0; k < n; k++) {
+        if (over[k] !== want) continue;
+        var cc = normHex((opts.crossColors || [])[k] || '#999999');
+        out.push('<circle cx="' + f(xs(k)) + '" cy="' + mid + '" r="' + f(rad) + '" fill="' + cc +
+          '" stroke="' + darken(cc, 0.45) + '" stroke-width="1"/>');
+      }
+      return out.join('');
+    };
+    var p = ['<svg xmlns="' + SVG_NS + '" width="' + w + '" height="' + f(h) + '" viewBox="0 0 ' + w + ' ' + f(h) + '">'];
+    if (opts.label) {
+      p.push('<text x="' + pad + '" y="11" font-family="system-ui, sans-serif" font-size="11" fill="#666">' + esc(opts.label) + '</text>');
+    }
+    p.push('<line x1="' + pad + '" y1="' + f(mid) + '" x2="' + (w - pad) + '" y2="' + f(mid) + '" stroke="#ccc" stroke-dasharray="2 3"/>');
+    p.push(circles(1));
+    var dd = d.join('');
+    p.push('<path d="' + dd + '" fill="none" stroke="' + darken(col, 0.5) + '" stroke-width="' + f(tw + 2) + '" stroke-linecap="round"/>');
+    p.push('<path d="' + dd + '" fill="none" stroke="' + col + '" stroke-width="' + f(tw) + '" stroke-linecap="round"/>');
+    p.push('<path d="' + dd + '" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="' + f(tw * 0.25) +
+      '" transform="translate(0 ' + f(-tw * 0.2) + ')"/>');
+    p.push(circles(0));
+    if (opts.mark !== undefined && opts.mark !== null && opts.mark >= 0 && opts.mark < n) {
+      var mx = xs(opts.mark), my = h - 3;
+      p.push('<path d="M' + f(mx) + ' ' + f(my - 7) + 'l-5 7h10z" fill="#e0457b"/>');
+    }
+    p.push('</svg>');
+    return p.join('');
+  }
+
+  var api = { unitSVG: unitSVG, repeatSVG: repeatSVG, crossSectionSVG: crossSectionSVG, lightGains: lightGains, escape: esc, mix: mix, darken: darken, lighten: lighten,
     hexToRgb: hexToRgb, tileRows: tileRows, MAX_TILE_ROWS: MAX_TILE_ROWS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WeaveRender = api;

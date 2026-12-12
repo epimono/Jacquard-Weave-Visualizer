@@ -28,6 +28,7 @@ Decided with the user (2026-12-11):
 | Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). |
 | Platform | Standalone HTML + CSS + plain JS; no build step; GitHub (Pages) friendly. |
 | Export | SVG (each window) and JSON (design). |
+| Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, view from afar, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). Screen aids (blur, hover) are not exported; the rest is part of the SVG. |
 | Brand naming | The UI says "Woven vinyl", never the trademark; Chilewich is only the visual reference. |
 | Sibling projects | The `weave/` parent folder holds unrelated gyroid/mad-weave files; ignore them. |
 
@@ -174,6 +175,51 @@ One over/under gradient pair is made per **distinct** warp colour and per distin
 colour; the gap colour mixes warp A and weft A.
 All colours pass through `normHex` (parse → re-serialise), so no markup can reach the SVG.
 
+### Visual effects (added 2026-12-12)
+All settings live in the **Look** card (side, light, texture, pick spacing, view from afar) or under
+the unit (overlay); hover works in both windows.
+- **Side** (`state.side`): the back is the face mirrored left↔right with every crossing
+  swapped (`Brocade.backView`), the warp colour order mirrored after widening to
+  lcm(W, warp-order length). It applies to the ground alone and to brocade (replaces the old
+  brocade face/back menu; `brocade.view` is kept equal to it). The back is not editable;
+  float outlines and binding dots are hidden; the analysis still describes the face.
+- **Light** (`state.light`, degrees, 0 = from the top/along the warp, default 45): a filament
+  glints most when it lies across the light, so the gains are warp = −k·cos 2θ, weft =
+  +k·cos 2θ (k = 0.34 silk, 0.14 woven vinyl; flat drawdown unaffected). Each yarn colour is
+  lightened (gain > 0) or darkened (gain < 0, ×0.85) before its gradient stops are made, so
+  the cost is zero extra elements; at 45° both gains are 0 and the look is the original.
+  The silk sheen gradient turns with the light (angle θ − 16°, so 45° gives the old ~29°).
+  "Turn the light" sweeps 360° in 8 s, redrawing only the SVGs (`drawViews`, no analysis).
+  Check: the 2-tone image sample in silk, one colour for warp and weft, is a damask whose
+  figure is dark at 0° and light at 90°.
+- **Yarn texture** (`state.texture`: none / twist / strands): the "over" yarns are filled with a
+  `<pattern>` (`texturePattern`) holding the yarn gradient plus clipped fine lines, diagonal
+  (twist, pitch 0.9 × yarn width) or along the yarn (6 filaments). Tiles are one cell across
+  and aligned to the grid via the pattern x/y; the weft tile is the warp tile mirrored on
+  the diagonal with a left→right copy of the weft gradient. Under-yarns stay gradients.
+- **Pick spacing** (`state.weftSpacing`, 50–200 %, repeat window only): the whole cloth group is
+  scaled `scale(1 k)`, so picks (and the weft yarns) get taller; borders use
+  `vector-effect: non-scaling-stroke`. Hover maps y through k.
+- **View from afar** (`state.distance`, 0–100): CSS `blur(d/100 · repeatCell · 1.6 px)` on the repeat
+  SVG, clipped with `clip-path: inset(0)`; screen only, not exported.
+- **Overlays** (`state.overlay`, unit window, on the displayed matrix): *float lengths* — each
+  cell gets the length of the face float through it (`Core.faceFloatLengths`: warp-up cells their
+  cyclic column run of 1s, weft-up cells their row run of 0s, ∞ for dead threads), on a
+  7-step sequential blue ramp, limit+1 and longer = darkest; *weave regions* —
+  `Jacquard.detectRegions`: a cell belongs to library structure S if some cyclic window of
+  max(4, size of S) per axis containing it matches S tiled at some phase (cyclic 2-D prefix
+  sums of mismatches; duplicate phases skipped); first match in library order wins. Colours:
+  one hue per family, the weft-faced twin hatched (satin/sateen blue, 3/1·1/3 orange, 2/1·1/2
+  aqua, 2/2 twill yellow, plain magenta, basket green); legend lists % of cells. Cached per
+  matrix; ~1.5 s at 256 × 960, instant at typical sizes.
+- **Hover**: the pick and end under the pointer are outlined in the unit and highlighted across
+  the whole repeat (DOM `g.hover-hl` added after drawing, not in exports), and the inspector
+  shows the float figures and two cross-sections (`Render.crossSectionSVG`): the thread as a
+  wave over/under circles for the crossing threads; circles it passes over are drawn before the
+  thread, the rest after. Colours follow the displayed side.
+- Hash: `sd=b`, `la=<deg>` (≠45), `tx=t|s`, `ws=<%>` (≠100), `db=<0–100>`, `ov=f|r`; an old
+  `br=…-b` still opens the back. JSON: `view: {side, light, texture, weftSpacing, distance, overlay}`.
+
 ### Classification algorithm (`WeaveCore.classify`, in this order)
 1. `px = py = 1` → **no interlacing** (`solid`).
 2. Block checkerboard: R is `2bx × 2by` and `R[r][c] = R[0][0] ⊕ ((⌊r/by⌋+⌊c/bx⌋) mod 2)`.
@@ -262,8 +308,9 @@ css/style.css       styles
 js/core.js          pure math: parseCodes/codeToValue/valueToCode (+ legacy decimal
                     parseInput), encode/decode, periods, floats, classify, analyze,
                     float control (findLongFloats, bindFloats)
-js/render.js        pure SVG-string builders: unitSVG (with labels + click layout), repeatSVG;
-                    styles 'flat' and 'woven'; colour helpers (mix/darken/lighten)
+js/render.js        pure SVG-string builders: unitSVG (with labels + click layout), repeatSVG,
+                    crossSectionSVG; styles flat/woven/silk, light gains, yarn textures,
+                    cell overlays; colour helpers (mix/darken/lighten)
 js/brocade.js       brocade model: build (unit + per-pick states), analyze, backView,
                     built-in motifs (pure; no DOM)
 js/jacquard.js      image → jacquard design: gray conversion, tone quantisation, structure library,
@@ -305,7 +352,7 @@ Implemented and tested (2026-12-11):
 - [x] Image → jacquard panel: file or built-in sample, ends/picks with keep-shape,
       structures-per-tone (2–5 tones, editable), dither, threshold, contrast stretch,
       invert, tone-map preview, live update on option changes
-- [x] 109 automated tests passing; manual browser check of preset, editing,
+- [x] 118 automated tests passing (109 before the visual effects); manual browser check of preset, editing,
       truncation warning, JSON round trip, woven look in navy and natural palettes
       (no console errors); multi-colour stripes checked pick by pick in both windows;
       houndstooth and gingham checked by eye; mode switching, old `r=` links, pasted links
@@ -325,6 +372,12 @@ Implemented and tested (2026-12-11):
       checked in the browser (diamond on plain weave in woven/flat, back view, discontinuous,
       ratio 2, tie 8, motif/ground click editing, motif error, link and JSON round trip,
       sample image as motif on a 2/2 twill); no console errors
+- [x] Visual effects (2026-12-12): light direction + turn-the-light animation, back of cloth
+      (ground and brocade), view from afar, yarn texture (twist / filaments), pick spacing,
+      float-length heat map, weave-region map with legend, hover highlight in both windows,
+      pick/end cross-sections; checked in the browser (damask flip 0°/90°, twisted 2/2 twill at
+      150 % pick spacing, textured-patch regions = 4 quadrants, satin heat map and back view,
+      blur, hash and JSON round trip, old `-b` brocade link); no console errors
 - [x] Switched to binary codes and removed OEIS + bit order (2026-12-11); checked in the
       browser: typing, invalid digits, padding warning, presets, + pick, invert, cell edit,
       old LSB and MSB decimal links, new `c=` links with `fl`, JSON round trip, old decimal
@@ -341,8 +394,8 @@ Outstanding / ideas (not started):
       picks, ground warp floats that account for pattern picks
 - [ ] Jacquard: more structures (e.g. 8-end satins, broken twills), tone bands by
       quantiles instead of equal luminance, colour images mapped to warp/weft colours
-- [ ] Woven look: optional yarn twist/striation texture, non-square thread spacing
-      (different warp/weft densities), PNG export
+- [ ] Woven look: PNG export; pick spacing in the unit window too (repeat only for now)
+- [ ] Faster region detection for very large designs (bitsets or a worker)
 - [ ] Half-drop / brick tiling (user said straight only for now)
 - [ ] Full draft (threading/tie-up/treadling), WIF export (user said not needed)
 - [ ] Node-based test runner (Node is not installed on the dev machine)
@@ -394,6 +447,13 @@ Outstanding / ideas (not started):
 15. Silk style (`tests/render.test.js`): SVG parses; sheen gradient used and no grain filter;
     exactly one warp rect per vertical run of 1s and one weft rect per horizontal run of 0s;
     the repeat uses the sheen; the pattern weft is drawn.
+16. Visual effects (`tests/*.test.js`): light gains are opposite for warp and weft, 0 at 45°,
+    weft brighter with light from the top, vinyl weaker than silk; 45° keeps the original
+    colours; textures parse and fill the over yarns in both woven styles and windows; pick
+    spacing changes only the height; overlay merges equal runs and hatches only where asked;
+    cross-section layer order follows over/under; `faceFloatLengths` on plain, 3/1 twill,
+    wrapping and dead lines; `detectRegions` finds plain|satin halves and every library
+    structure tiled alone (60 × 60, no seam).
 
 ## 7. Known bugs, limitations, open questions
 
@@ -411,7 +471,7 @@ Outstanding / ideas (not started):
 ## 8. Running, testing, deploying
 
 - **Run:** open `index.html` in any modern browser (works from `file://`; no network needed).
-- **Test:** open `tests/index.html`; the page lists results and its title is `PASS 109`.
+- **Test:** open `tests/index.html`; the page lists results and its title is `PASS 118`.
 - **Local server (Claude preview pane):** the macOS sandbox stops the preview server from
   reading this Dropbox folder, so `.claude/launch.json` serves a mirror copy. Sync before
   testing:
@@ -420,5 +480,5 @@ Outstanding / ideas (not started):
   e.g. `python3 -m http.server`). Port 8765 is used by an unrelated project; we use 8766.
   The preview browser caches scripts aggressively; to be sure tests run the latest code,
   copy the project to a fresh sub-path (e.g. `mirror/_v<timestamp>/`) and open
-  `http://localhost:8766/_v<timestamp>/tests/index.html`.
+  `http://localhost:8766/_v<timestamp>/tests/index.html`. Tests currently report `PASS 118`.
 - **Deploy:** push to GitHub and enable Pages (root of the default branch). No build step.

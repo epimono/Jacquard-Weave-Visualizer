@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Weave tests</title>
+  <style>
+    body { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; margin: 20px; }
+    .pass { color: #1f6b37; } .fail { color: #9b1c1c; font-weight: bold; }
+    #summary { font-size: 16px; margin-bottom: 12px; }
+    pre { margin: 2px 0 8px 20px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="summary">Running…</div>
+  <div id="out"></div>
+  <script src="../js/core.js"></script>
+  <script src="../js/render.js"></script>
+  <script src="../js/jacquard.js"></script>
+  <script src="../js/brocade.js"></script>
+  <script src="harness.js"></script>
+  <script src="core.test.js"></script>
+  <script src="render.test.js"></script>
+  <script src="jacquard.test.js"></script>
+  <script src="brocade.test.js"></script>
+  <script>TestHarness.run();</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jacquard Weave Visualizer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Jacquard Weave Visualizer</h1>
+    <p class="sub">Each binary code is one weft pick; a 1 lifts that warp end.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="controls">
+      <section class="card">
+        <h2>Picks</h2>
+        <label for="picks" class="hint">Binary codes of 0s and 1s, one per pick, separated by spaces, commas or new lines. Digit k is warp end k, left to right; pick 1 is drawn at the top.</label>
+        <textarea id="picks" rows="6" spellcheck="false" class="codes"></textarea>
+        <div class="row">
+          <label for="preset">Example</label>
+          <select id="preset">
+            <option value="">— choose —</option>
+            <option value="10 01">Plain weave</option>
+            <option value="110 011 101">2/1 twill</option>
+            <option value="1100 0110 0011 1001">2/2 twill</option>
+            <option value="1110 0111 1011 1101">3/1 twill</option>
+            <option value="1100 1100 0011 0011">2×2 basket</option>
+            <option value="10 10 01 01">2/2 warp rib</option>
+            <option value="10000 00100 00001 01000 00010">5-end sateen</option>
+            <option value="01111111 11101111 11111101 10111111 11110111 11111110 11011111 11111011">8-end satin</option>
+            <option value="101010101010110011001100 010101010101011001100110 101010101010001100110011 010101010101100110011001 101010101010110011001100 010101010101011001100110 101010101010001100110011 010101010101100110011001 101010101010110011001100 010101010101011001100110 101010101010001100110011 010101010101100110011001 110011001100111011101110 110011001100011101110111 001100110011101110111011 001100110011110111011101 110011001100111011101110 110011001100011101110111 001100110011101110111011 001100110011110111011101 110011001100111011101110 110011001100011101110111 001100110011101110111011 001100110011110111011101">Jacquard: textured patch (24×24)</option>
+            <option value="1000100010001000 0100010101000100 0010001110100010 0001010111010001 1000111011101000 0101011101110100 0011101110111010 0101110111011101 1110111011101110 0111011101110100 0011101110111010 0001110111010001 1000111011101000 0100011101000100 0010001110100010 0001000100010001">Jacquard: diamond (16×16)</option>
+          </select>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="addPick" title="Append a pick of all 0s">+ pick</button>
+          <button type="button" id="removePick" title="Remove the last pick">− pick</button>
+          <button type="button" id="invert" title="Swap warp-up and weft-up in every cell">Invert</button>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Encoding</h2>
+        <div class="row">
+          <label for="width">Warp ends (W)</label>
+          <input type="number" id="width" min="1" max="256" value="2">
+          <label class="check"><input type="checkbox" id="autoWidth" checked> auto</label>
+        </div>
+        <div class="row">
+          <label for="oneMeans">A 1 means</label>
+          <select id="oneMeans">
+            <option value="warp-up">warp on top</option>
+            <option value="weft-up">weft on top</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Display</h2>
+        <div class="row">
+          <label for="unitStyle">Unit style</label>
+          <select id="unitStyle">
+            <option value="flat">Drawdown</option>
+            <option value="woven">Woven vinyl</option>
+            <option value="silk">Silk</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="repeatStyle">Repeat style</label>
+          <select id="repeatStyle">
+            <option value="woven">Woven vinyl</option>
+            <option value="flat">Drawdown</option>
+            <option value="silk">Silk</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="cover">Yarn width</label>
+          <input type="range" id="cover" min="50" max="100" value="86" title="Yarn width as a percentage of the thread spacing (woven vinyl; silk is always densely set)">
+        </div>
+        <div class="row">
+          <label for="palette">Palette</label>
+          <select id="palette">
+            <option value="">— choose —</option>
+            <option value="#1f2a44|#efe4cc|A">Navy / cream</option>
+            <option value="#1c2847|#3a4d78|A">Tonal navy</option>
+            <option value="#1b1b1d|#a9adb3|A">Black / silver</option>
+            <option value="#cbbfa8|#8c7f6a|A">Natural / taupe</option>
+            <option value="#2f4a3a|#c8b27a|A">Forest / gold</option>
+            <option value="#1c2847|#3a4d78,#26365c,#5a6c94|2A B 2A C">Tonal navy, 3 wefts</option>
+            <option value="#1b1b1d|#a9adb3,#5d6167|A B">Silver / graphite fil-à-fil</option>
+            <option value="#cbbfa8|#8c7f6a,#b3a68c,#6e6352|A B A C">Natural heather</option>
+            <option value="#20242b|#d9d2c3,#b8443a,#d9d2c3,#2c5d8a|6A 2B 6C 2D">Cream with red/blue stripes</option>
+            <option value="#1f2a44,#efe4cc|#1f2a44,#efe4cc|4A 4B|4A 4B">Gingham check (warp + weft)</option>
+            <option value="#1b1b1d,#efe4cc|#1b1b1d,#efe4cc|4A 4B|4A 4B">Houndstooth colours (use 2/2 twill)</option>
+            <option value="#1c2847,#d9d2c3|#1c2847|A|7A B">Navy pinstripe</option>
+            <option value="#2f4a3a,#c8b27a,#8a2f2a|#2f4a3a,#c8b27a,#8a2f2a|6A 2B 6A 1C|6A 2B 6A 1C">Tartan-style plaid</option>
+          </select>
+        </div>
+        <div class="row">
+          <span class="label">Warp colours</span>
+          <span id="warpColors" class="swatches"></span>
+          <button type="button" id="addWarpColor" title="Add a warp colour">+</button>
+          <button type="button" id="removeWarpColor" title="Remove the last warp colour">−</button>
+        </div>
+        <div class="row">
+          <label for="warpOrder">Warp order</label>
+          <input type="text" id="warpOrder" spellcheck="false" placeholder="e.g. 4A 4B"
+                 title="Letters name the warp colours; a number repeats the next letter. The order repeats across the ends, left to right.">
+        </div>
+        <div class="row">
+          <span class="label">Weft colours</span>
+          <span id="weftColors" class="swatches"></span>
+          <button type="button" id="addWeftColor" title="Add a weft colour">+</button>
+          <button type="button" id="removeWeftColor" title="Remove the last weft colour">−</button>
+        </div>
+        <div class="row">
+          <label for="weftOrder">Weft order</label>
+          <input type="text" id="weftOrder" spellcheck="false" placeholder="e.g. 2A B 2A C"
+                 title="Letters name the weft colours; a number repeats the next letter. The order repeats over the picks.">
+        </div>
+        <div class="row">
+          <label for="unitCell">Unit cell</label>
+          <input type="range" id="unitCell" min="6" max="48" value="24">
+        </div>
+        <div class="row">
+          <label for="repeatCell">Repeat cell</label>
+          <input type="range" id="repeatCell" min="1" max="40" value="12">
+        </div>
+        <div class="row">
+          <label for="repeatMode">Repeat size</label>
+          <select id="repeatMode">
+            <option value="threads">in threads (ends × picks)</option>
+            <option value="units">in weave units</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="nx" id="sizeLabel">Ends × picks</label>
+          <input type="number" id="nx" min="1" value="48"> ×
+          <input type="number" id="ny" min="1" value="48">
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="showBorders"> unit borders</label>
+          <label class="check"><input type="checkbox" id="showGrid"> grid</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Pattern weft (brocade)</h2>
+        <label class="check"><input type="checkbox" id="brOn"> Add an extra pattern weft that floats over the ground to make a figure</label>
+        <p class="hint">Brocade in the weaver's sense: the figure comes from a supplementary weft. Without it, your picks alone still make a jacquard figure (e.g. satin on satin = damask).</p>
+        <div id="brOptions" hidden>
+          <label for="brMotif" class="hint">Motif: binary codes like the picks; 1 = pattern weft on the face. It repeats over the cloth.</label>
+          <textarea id="brMotif" rows="5" spellcheck="false" class="codes"></textarea>
+          <div class="row">
+            <label for="brPreset">Motif</label>
+            <select id="brPreset">
+              <option value="">— choose —</option>
+              <option value="diamond">Diamond (16×16)</option>
+              <option value="dots">Dots (8×8)</option>
+              <option value="stripe">Stripe (8×8)</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="brMode">Outside the motif</label>
+            <select id="brMode">
+              <option value="continuous">continuous: floats on the back</option>
+              <option value="discontinuous">discontinuous: no pattern weft (hand brocade)</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="brRatio">One pattern pick per</label>
+            <select id="brRatio">
+              <option value="1">1 ground pick</option>
+              <option value="2">2 ground picks</option>
+              <option value="3">3 ground picks</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="brTie">Tie down every</label>
+            <input type="number" id="brTie" min="2" max="16" value="4"> ends,
+            <label for="brStep">step</label>
+            <input type="number" id="brStep" min="0" max="15" value="2"
+                   title="How far the tie-down points move sideways from one pattern pick to the next">
+          </div>
+          <div class="row">
+            <span class="label">Pattern colour</span>
+            <input type="color" id="brColor" value="#c9a227" aria-label="Pattern weft colour">
+            <label for="brView">Show</label>
+            <select id="brView">
+              <option value="face">face</option>
+              <option value="back">back</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="brEdit">Clicks in the unit edit</label>
+            <select id="brEdit">
+              <option value="ground">the ground</option>
+              <option value="motif">the motif</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Image → jacquard</h2>
+        <p class="hint">Turns a picture into a jacquard design. The image stays on your computer.</p>
+        <div class="row buttons">
+          <label class="button" for="imgFile">Choose image…</label>
+          <input type="file" id="imgFile" accept="image/*" hidden>
+          <button type="button" id="imgSample">Use sample</button>
+        </div>
+        <canvas id="imgPreview" class="img-preview" width="1" height="1" hidden
+                title="Tone map: how the image is divided before weaving"></canvas>
+        <div class="row">
+          <label for="imgEnds">Ends</label>
+          <input type="number" id="imgEnds" min="4" max="256" value="64">
+          <label for="imgPicks">Picks</label>
+          <input type="number" id="imgPicks" min="4" max="1024" value="64">
+          <label class="check"><input type="checkbox" id="imgAspect" checked> keep shape</label>
+        </div>
+        <div class="row">
+          <label for="imgTarget">Use for</label>
+          <select id="imgTarget">
+            <option value="ground">the ground weave</option>
+            <option value="motif">the brocade motif (dark = pattern)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="imgMethod">Method</label>
+          <select id="imgMethod">
+            <option value="structures">Weave structures per tone (jacquard)</option>
+            <option value="dither">Dither (dot density)</option>
+            <option value="threshold">Threshold (black/white)</option>
+          </select>
+        </div>
+        <div class="row" id="imgTonesRow">
+          <label for="imgTones">Tones</label>
+          <select id="imgTones">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+          <span class="hint">darkest first</span>
+        </div>
+        <div id="imgStructs" class="img-structs"></div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="imgStretch" checked> stretch contrast</label>
+          <label class="check"><input type="checkbox" id="imgInvert"> invert</label>
+          <label class="check"><input type="checkbox" id="imgBind" checked> keep floats within the float limit</label>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="imgApply" disabled>Make jacquard design</button>
+        </div>
+        <div id="imgStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>File</h2>
+        <div class="row buttons">
+          <button type="button" id="saveJson">Save JSON</button>
+          <label class="button" for="loadJson">Load JSON</label>
+          <input type="file" id="loadJson" accept=".json,application/json" hidden>
+        </div>
+        <div class="row">
+          <button type="button" id="copyLink" title="The page URL always encodes the current design">Copy link</button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="views">
+      <section class="card view">
+        <div class="view-head">
+          <h2>Unit</h2>
+          <span class="hint">Click or drag on cells to edit.</span>
+          <button type="button" id="exportUnit">Export SVG</button>
+        </div>
+        <div id="unitView" class="canvas"></div>
+        <div id="analysis" class="analysis"></div>
+        <div class="row float-control">
+          <label for="floatLimit">Float limit</label>
+          <input type="number" id="floatLimit" min="3" max="64" value="6"
+                 title="Longest allowed float: a thread may pass over or under at most this many crossing threads">
+          <label class="check"><input type="checkbox" id="showFloats" checked> outline longer floats</label>
+          <button type="button" id="bindFloats" title="Flip single cells so no float is longer than the limit">Add binding points</button>
+          <button type="button" id="undoBind" hidden>Undo</button>
+        </div>
+        <div id="floatStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card view">
+        <div class="view-head">
+          <h2>Repeat</h2>
+          <span id="repeatInfo" class="hint"></span>
+          <button type="button" id="exportRepeat">Export SVG</button>
+        </div>
+        <div id="repeatView" class="canvas"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/jacquard.js"></script>
+  <script src="js/brocade.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

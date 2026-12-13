@@ -20,6 +20,7 @@ Decided with the user (2026-12-11):
 | Tiling | Straight tiling only (no half-drop/brick). |
 | Float control | Float limit (default 6, min 3). Floats longer than it are outlined in the unit; "Add binding points" flips single cells until every float fits, shows them as dots, and can be undone. The image panel applies it automatically (option, on by default). Added 2026-12-11. |
 | Brocade | Optional supplementary **pattern weft** over the ground: a motif (binary codes, presets, or an image) tiled over the cloth; one pattern pick per 1–3 ground picks; tie-downs every *n* ends stepping sideways; continuous (floats on the back) or discontinuous (hand brocade) outside the motif; face or back view; one pattern colour. Added 2026-12-11. |
+| Cellular automaton | "Designs itself" patterns after L. Taalman, *AutoScarf: The Scarf That Designs Itself* (Bridges 2026): each generation (pick band) follows from the ones before by a rule on neighbours L, C, R; grid, brick or lock layout; used as weave structures per cell, raw pick codes, or the brocade motif. Added 2026-12-13. |
 | Image → jacquard | Load an image (or a built-in sample), scale to ends × picks, and make a jacquard design. Default method maps tones to weave structures (true jacquard); dither and threshold are offered too. The image never leaves the browser. Added 2026-12-11. |
 | Repeat size | Default: **in threads** (ends × picks, default 48 × 48), partial units allowed at the right/bottom edge. Alternative: whole weave units (nx × ny). Added 2026-12-11 so small units with long colour orders show the full plaid. |
 | Rendering | Three styles, per window: flat **drawdown**, **silk** (densely set lustrous silk; called "brocade silk" until 2026-12-12; added 2026-12-11), and **woven vinyl** (look of coated-vinyl woven placemats, à la Chilewich®; added 2026-12-11). **Multiple warp and weft colours**, each system with its own repeating colour order (wefts and warps added 2026-12-11). **Colour gradients** per system (added 2026-12-13): thread mix (weavable dégradé) or smooth blend. |
@@ -128,6 +129,28 @@ line and the analysis both say so.
   limits 3–8 always succeeded; limit 2 failed ~30 % and oscillated, hence the minimum of 3.
 - The app keeps `bindState {points, undo, report}`; any other edit clears it. Binding a
   regular weave can change its structure (the 8-end satin at limit 6 becomes a 3/1 twill).
+
+### Cellular automaton (`js/automaton.js`, added 2026-12-13)
+After L. Taalman, "AutoScarf: The Scarf That Designs Itself", Bridges 2026 (stitches coloured by
+an elementary cellular automaton on knit/crochet layouts). A generation is a row of n cells
+(0 = off, 1 = live); the rule number (0–255, Wolfram) gives the next state of neighbourhood
+L C R as bit 4L + 2C + R. Named rules from the paper: LR-different = 90, LCR-one = 22,
+LCR-odd = 150, LCR-even = 105. **Layouts**: grid — L, C, R = (r−1, k−1), (r−1, k), (r−1, k+1);
+brick and lock — staggered rows, S between two cells of the row before and C two rows back:
+odd r: L = (r−1, k), R = (r−1, k+1); even r: L = (r−1, k−1), R = (r−1, k); C = (r−2, k), with
+generation −1 all off. Brick and lock share this neighbourhood and differ in the cloth: a
+brick cell is 2b ends × b picks, odd generations shifted right b ends; a lock cell is
+b ends × 2b picks, column 2k + p holding the generations of parity p, odd columns one cell
+lower (`toMatrix`). Edges wrap, or count as always off / always live. Starts: one live
+cell (index ⌊(n−1)/2⌋), random (seeded mulberry32), mirror-symmetric random, or a typed code
+repeated to fill. **Repeat**: the first state seen twice (grid: the row; staggered: parity +
+previous row + row, so periods are even) gives { start, period }; "only the repeating part"
+weaves one period, and lock then takes generation −1 from the period's end so it tiles.
+The paper draws generation 1 at the bottom (stitched bottom-up); here generation 1 is pick 1,
+at the top like every pick. Uses: weave structures per cell (live → one library structure,
+off → another, sampled in cloth coordinates as in Image → jacquard), the cells as pick codes
+(live = warp up; binding points added within the float limit if asked), or the brocade
+motif (live = pattern weft on the face).
 
 ### Brocade (`js/brocade.js`)
 - Terminology (decided 2026-12-12): "brocade" here is the weaver's sense, a figure made by a
@@ -336,7 +359,7 @@ array of code strings, and old files with decimal `picks` (+ `bitOrder`).
 ## 4. Code organisation
 
 ```
-index.html          page layout; loads js/*.js in order core → render → jacquard → brocade → app
+index.html          page layout; loads js/*.js in order core → render → jacquard → brocade → automaton → app
 css/style.css       styles
 js/core.js          pure math: parseCodes/codeToValue/valueToCode (+ legacy decimal
                     parseInput), encode/decode, periods, floats, classify, analyze,
@@ -346,6 +369,8 @@ js/render.js        pure SVG-string builders: unitSVG (with labels + click layou
                     cell overlays; colour helpers (mix/darken/lighten)
 js/brocade.js       brocade model: build (unit + per-pick states), analyze, backView,
                     built-in motifs (pure; no DOM)
+js/automaton.js     cellular automata (AutoScarf rules): run (+ repeat detection), firstRow,
+                    toMatrix for grid/brick/lock (pure; no DOM)
 js/jacquard.js      image → jacquard design: gray conversion, tone quantisation, structure library,
                     structure mapping, dither, threshold (pure; no DOM)
 js/app.js           UI state, events, cell painting, image panel, JSON/SVG export, URL hash;
@@ -355,7 +380,7 @@ tests/index.html    browser test runner (title becomes "PASS n" / "FAIL k/n")
 tools/stamp-version.sh  sets ?v=<timestamp> on asset links in both pages (cache-proofing)
 .githooks/pre-commit    runs it on commits touching js/css/pages (git config core.hooksPath .githooks)
 tests/harness.js    tiny test harness; window.TEST_RESULTS for automation
-tests/*.test.js     core / render / jacquard / brocade tests (jacquard uses
+tests/*.test.js     core / render / jacquard / brocade / automaton tests (jacquard uses
                     synthetic gray arrays, so no canvas or image files are needed)
 .claude/launch.json local preview server config (machine-specific, see §8)
 ```
@@ -495,6 +520,12 @@ Outstanding / ideas (not started):
     repeating the ends; thread mix uses only stop colours, starts on the first and ends on
     the last, the next colour's share rises quarter by quarter (≈ half overall for two
     stops), three stops pass A → B → C, and the mirrored sequence is symmetric.
+18. Cellular automata (`tests/automaton.test.js`): the four named rules match their
+    sentences on all 8 neighbourhoods; rule 90 from one cell is Pascal's triangle mod 2
+    (Lucas); edges wrap / off / live; symmetric starts are palindromes and seeded starts
+    reproducible; every detected repeat really repeats (all layouts, four rules) and is even
+    for staggered layouts; staggered neighbours worked by hand; grid/brick/lock thread maps,
+    and the cyclic lock map tiles.
 
 ## 7. Known bugs, limitations, open questions
 

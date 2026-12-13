@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213125411">
+  <link rel="stylesheet" href="css/style.css?v=20261213135728">
 </head>
 <body>
   <header class="topbar">
@@ -106,6 +106,96 @@
           <button type="button" id="imgApply" disabled>Make jacquard design</button>
         </div>
         <div id="imgStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Cellular automaton</h2>
+        <p class="hint">A design that designs itself: each generation of cells follows from the ones before it by a simple rule on three neighbours, L, C and R. After L. Taalman, “AutoScarf: The Scarf That Designs Itself”, Bridges 2026.</p>
+        <div class="row">
+          <label for="caPreset">Rule</label>
+          <select id="caPreset">
+            <option value="90">LR-different (rule 90)</option>
+            <option value="22">LCR-one (rule 22)</option>
+            <option value="150">LCR-odd (rule 150)</option>
+            <option value="105">LCR-even (rule 105)</option>
+            <option value="">other rule number…</option>
+          </select>
+          <input type="number" id="caRule" min="0" max="255" value="90" aria-label="Rule number"
+                 title="Elementary cellular automaton rule number 0–255 (Wolfram numbering)">
+        </div>
+        <div id="caRuleText" class="hint"></div>
+        <div class="row">
+          <label for="caLayout">Layout</label>
+          <select id="caLayout" title="Where a cell's neighbours are: grid = the three cells above it; brick and lock = staggered, with C two rows back">
+            <option value="grid">grid</option>
+            <option value="brick">brick (rows offset)</option>
+            <option value="lock">lock (columns offset)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="caCells">Cells across</label>
+          <input type="number" id="caCells" min="3" max="128" value="25">
+          <label for="caGens">generations</label>
+          <input type="number" id="caGens" min="1" max="1024" value="40">
+        </div>
+        <div class="row">
+          <label for="caStart">Start with</label>
+          <select id="caStart">
+            <option value="single">one live cell</option>
+            <option value="symmetric">random, symmetric</option>
+            <option value="random">random</option>
+            <option value="custom">my own cells</option>
+          </select>
+          <button type="button" id="caReroll" title="Another random start">New random</button>
+        </div>
+        <div class="row" id="caCodeRow" hidden>
+          <input type="text" id="caCode" spellcheck="false" class="codes" value="0010100"
+                 placeholder="e.g. 0010100" aria-label="First generation as 0s and 1s (repeated to fill)">
+        </div>
+        <div class="row">
+          <label for="caEdges">Edges</label>
+          <select id="caEdges">
+            <option value="wrap">wrap around</option>
+            <option value="off">always off</option>
+            <option value="on">always live</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="caTarget">Use for</label>
+          <select id="caTarget">
+            <option value="structures">weave structures per cell (jacquard)</option>
+            <option value="direct">the pick codes directly (live = warp up)</option>
+            <option value="motif">the brocade motif (live = pattern)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="caBlock">Cell size</label>
+          <input type="number" id="caBlock" min="1" max="16" value="5"
+                 title="Threads per cell side: a grid cell is this many ends and picks"> threads
+        </div>
+        <div id="caStructs">
+          <div class="row">
+            <span class="tone ca-live" aria-hidden="true"></span>
+            <label for="caLive">live</label>
+            <select id="caLive"></select>
+          </div>
+          <div class="row">
+            <span class="tone ca-off" aria-hidden="true"></span>
+            <label for="caOff">off</label>
+            <select id="caOff"></select>
+          </div>
+        </div>
+        <div class="row">
+          <label class="check" title="Weave only the generations that repeat, so the design tiles with no seam (when the automaton repeats within the generations run)">
+            <input type="checkbox" id="caTrim" checked> only the repeating part</label>
+          <label class="check"><input type="checkbox" id="caBind" checked> keep floats within the float limit</label>
+        </div>
+        <canvas id="caPreview" class="img-preview" width="1" height="1" hidden
+                title="The cells, generation 1 at the top (pick 1)"></canvas>
+        <div class="row buttons">
+          <button type="button" id="caApply">Make design</button>
+        </div>
+        <div id="caStatus" class="hint" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -373,10 +463,11 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213125411"></script>
-  <script src="js/render.js?v=20261213125411"></script>
-  <script src="js/jacquard.js?v=20261213125411"></script>
-  <script src="js/brocade.js?v=20261213125411"></script>
-  <script src="js/app.js?v=20261213125411"></script>
+  <script src="js/core.js?v=20261213135728"></script>
+  <script src="js/render.js?v=20261213135728"></script>
+  <script src="js/jacquard.js?v=20261213135728"></script>
+  <script src="js/brocade.js?v=20261213135728"></script>
+  <script src="js/automaton.js?v=20261213135728"></script>
+  <script src="js/app.js?v=20261213135728"></script>
 </body>
 </html>

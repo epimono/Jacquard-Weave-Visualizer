@@ -1560,6 +1560,140 @@
         : ', ' + opts.method + '. Flat areas become loose threads that never interlace; use weave structures for real cloth.');
   }
 
+  // ------------------------------------------------- cellular automaton
+  // After L. Taalman, "AutoScarf: The Scarf That Designs Itself" (Bridges 2026).
+  // See js/automaton.js and PROJECT.md "Cellular automaton".
+
+  var CA = window.WeaveAutomaton;
+  var A = {};
+  ['caPreset', 'caRule', 'caRuleText', 'caLayout', 'caCells', 'caGens', 'caStart', 'caReroll', 'caCodeRow', 'caCode',
+   'caEdges', 'caTarget', 'caBlock', 'caStructs', 'caLive', 'caOff', 'caTrim', 'caBind', 'caPreview', 'caApply',
+   'caStatus'].forEach(function (id) { A[id] = control(id); });
+  var caSeed = 1;
+
+  [A.caLive, A.caOff].forEach(function (sel, i) {
+    Jq.STRUCTURES.forEach(function (st) {
+      var o = document.createElement('option');
+      o.value = st.id;
+      o.textContent = st.name + ' — ' + Math.round(st.cover * 100) + '% warp';
+      sel.appendChild(o);
+    });
+    sel.value = i === 0 ? 'warp-satin5' : 'weft-sateen5';
+  });
+
+  function caRuleDescription(n) {
+    var named = CA.RULES.filter(function (r) { return r.number === n; })[0];
+    if (named) return named.name + ': ' + named.text + '.';
+    var live = [];
+    for (var i = 7; i >= 0; i--) if ((n >> i) & 1) live.push(('00' + i.toString(2)).slice(-3));
+    return 'Rule ' + n + ': live after ' + (live.length ? live.join(', ') : 'no neighbourhood') + ' (L C R).';
+  }
+
+  function caControls() {
+    var n = clampInt(A.caRule.value, 0, 255);
+    A.caPreset.value = CA.RULES.some(function (r) { return r.number === n; }) ? String(n) : '';
+    A.caRuleText.textContent = caRuleDescription(n);
+    A.caCodeRow.hidden = A.caStart.value !== 'custom';
+    A.caReroll.hidden = A.caStart.value !== 'random' && A.caStart.value !== 'symmetric';
+    A.caStructs.hidden = A.caTarget.value !== 'structures';
+    A.caBind.parentNode.hidden = A.caTarget.value === 'motif';
+    A.caStructs.querySelector('.ca-live').style.background = toneColor(A.caLive.value);
+    A.caStructs.querySelector('.ca-off').style.background = toneColor(A.caOff.value);
+  }
+
+  function drawCaPreview(rows, layout) {
+    var m = CA.toMatrix(rows, layout, 1), h = m.length, w = h ? m[0].length : 0;
+    var cv = A.caPreview;
+    if (!w) { cv.hidden = true; return; }
+    var scale = Math.max(1, Math.floor(240 / Math.max(w, h)));
+    cv.width = w; cv.height = h;
+    cv.style.width = (w * scale) + 'px';
+    cv.style.height = (h * scale) + 'px';
+    var ctx = cv.getContext('2d'), data = ctx.createImageData(w, h);
+    var on = Render.hexToRgb(A.caTarget.value === 'structures' ? toneColor(A.caLive.value) : state.warpColors[0]);
+    var off = Render.hexToRgb(A.caTarget.value === 'structures' ? toneColor(A.caOff.value) : state.weftColors[0]);
+    for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+      var rgb = m[r][c] ? on : off, i = (r * w + c) * 4;
+      data.data[i] = rgb[0]; data.data[i + 1] = rgb[1]; data.data[i + 2] = rgb[2]; data.data[i + 3] = 255;
+    }
+    ctx.putImageData(data, 0, 0);
+    cv.hidden = false;
+  }
+
+  function applyAutomaton() {
+    caControls();
+    var layout = A.caLayout.value, target = A.caTarget.value;
+    var b = target === 'direct' ? 1 : clampInt(A.caBlock.value, 1, 16);
+    var across = layout === 'grid' ? 1 : 2;          // brick and lock cells are 2 threads wide per block
+    var maxCells = Math.max(3, Math.floor(MAX_WIDTH / (across * b)));
+    var cells = clampInt(A.caCells.value, 3, Math.min(CA.MAX_CELLS, maxCells));
+    var gens = clampInt(A.caGens.value, 1, Math.max(1, Math.floor(MAX_PICKS / b)));
+    A.caCells.value = cells; A.caGens.value = gens;
+    var run = CA.run({
+      rule: clampInt(A.caRule.value, 0, 255), layout: layout, cells: cells, generations: gens,
+      start: A.caStart.value, code: A.caCode.value, seed: caSeed, edges: A.caEdges.value
+    });
+    var rows = run.rows, cyc = run.cycle, trimmed = false;
+    if (A.caTrim.checked && cyc && cyc.period * b <= MAX_PICKS) {
+      rows = rows.slice(cyc.start, cyc.start + cyc.period);
+      trimmed = true;
+    }
+    drawCaPreview(rows, layout);
+    var cellsM = CA.toMatrix(rows, layout, b, trimmed);
+    var w = cellsM[0].length, h = cellsM.length;
+    var note = cyc ? ' Repeats every ' + cyc.period + ' generation' + (cyc.period > 1 ? 's' : '') +
+      (cyc.start ? ' after the first ' + cyc.start : '') + (trimmed ? '; weaving one repeat, so it tiles with no seam.' : '.')
+      : ' No repeat within ' + gens + ' generations.';
+    var all = cellsM.every(function (row) { return row.every(function (x) { return x === cellsM[0][0]; }); });
+    if (all) note += ' Every cell is ' + (cellsM[0][0] ? 'live' : 'off') + ': try another rule or start.';
+    var size = w + ' ends × ' + h + ' picks';
+
+    if (target === 'motif') {
+      state.brocade.motif = cellsM;
+      state.brocade.on = true;
+      brocadeErrors = [];
+      state.repeatMode = 'threads';
+      state.ends = Math.min(MAX_THREADS, w * 2);
+      state.picks = Math.min(MAX_THREADS, h * 2);
+      state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+      writeSettingsToControls();
+      render();
+      A.caStatus.textContent = 'Brocade motif ' + size + '.' + note;
+      return;
+    }
+    var m = target === 'structures'
+      ? Jq.structureMap(Uint8Array.from([].concat.apply([], cellsM).map(function (x) { return x ? 0 : 1; })), w, h,
+          [A.caLive.value, A.caOff.value])
+      : cellsM;
+    state.autoWidth = false;
+    state.width = w;
+    state.unitCell = clampInt(Math.floor(720 / w), 6, 24);
+    state.repeatMode = 'threads';
+    state.ends = Math.min(MAX_THREADS, w * 2);
+    state.picks = Math.min(MAX_THREADS, h * 2);
+    state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+    parseMessages = { errors: [], warnings: [] };
+    writeSettingsToControls();
+    var raw = valuesFromMatrix(m);
+    setValues(raw);
+    if (A.caBind.checked && Core.findLongFloats(current.matrix, state.floatLimit).length > 0) {
+      bindCurrent(raw, 'Cellular automaton: added');
+    }
+    A.caStatus.textContent = size + '.' + note +
+      (target === 'direct' ? ' Live cells lift the warp; large off or live areas float unless bound.' : '');
+  }
+
+  A.caPreset.addEventListener('change', function () {
+    if (A.caPreset.value) A.caRule.value = A.caPreset.value;
+    else { A.caRule.focus(); }
+    applyAutomaton();
+  });
+  A.caReroll.addEventListener('click', function () { caSeed = (caSeed * 1103515245 + 12345) >>> 0 || 1; applyAutomaton(); });
+  A.caApply.addEventListener('click', applyAutomaton);
+  ['caRule', 'caLayout', 'caCells', 'caGens', 'caStart', 'caCode', 'caEdges', 'caTarget', 'caBlock', 'caLive', 'caOff',
+   'caTrim', 'caBind'].forEach(function (id) { A[id].addEventListener('change', applyAutomaton); });
+  caControls();
+
   function useImage(source, name) {
     img.source = source;
     img.name = name;

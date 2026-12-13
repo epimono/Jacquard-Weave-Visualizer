@@ -1,5 +1,7 @@
 # Jacquard Weave Visualizer
 
+![A woven repeat made with the app: a teal, gold and cream figured cloth](assets/social-preview.jpg)
+
 Type a sequence of binary codes. Each code is one weft pick, and digit k says whether warp end k is lifted (1) or not (0), left to right. The app draws the woven unit and its repeat, names the weave structure (plain, twill, satin, basket, rib…), and keeps floats within a limit.
 
 **Live:** <https://epimono.github.io/Jacquard-Weave-Visualizer/>

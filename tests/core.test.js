@@ -245,6 +245,38 @@
     var r = C.parseColorOrder('5000A', 1);
     a.equal(r.seq.length, 1024); a.equal(r.errors.length, 1);
   });
+  // ---- colour gradients
+  test('gradientPositions: 0 to 1 evenly; mirrored runs back without repeating the ends', function (a) {
+    a.deepEqual(C.gradientPositions(5, false), [0, 0.25, 0.5, 0.75, 1]);
+    a.deepEqual(C.gradientPositions(5, true), [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25]);
+    a.deepEqual(C.gradientPositions(1, false), [0, 1], 'at least two threads');
+    a.equal(C.gradientPositions(99999, false).length, C.MAX_GRADIENT);
+  });
+  test('gradientSegment: picks the stop pair and the place between them', function (a) {
+    a.deepEqual(C.gradientSegment(0, 3), { s: 0, u: 0 });
+    a.deepEqual(C.gradientSegment(0.25, 3), { s: 0, u: 0.5 });
+    a.deepEqual(C.gradientSegment(0.5, 3), { s: 1, u: 0 });
+    a.deepEqual(C.gradientSegment(1, 3), { s: 1, u: 1 });
+  });
+  test('gradientMix: solid colours, starts with A, ends with B, share of B grows', function (a) {
+    var seq = C.gradientMix(2, 40, false);
+    a.equal(seq.length, 40);
+    a.ok(seq.every(function (i) { return i === 0 || i === 1; }), 'only stop indices');
+    a.equal(seq[0], 0); a.equal(seq[39], 1);
+    var b = function (from, to) { return seq.slice(from, to).filter(function (i) { return i === 1; }).length; };
+    a.ok(b(0, 10) < b(10, 20) && b(10, 20) < b(20, 30) && b(20, 30) < b(30, 40), 'B share rises by quarter');
+    var total = seq.filter(function (i) { return i === 1; }).length;
+    a.ok(Math.abs(total - 20) <= 1, 'about half B overall, got ' + total);
+  });
+  test('gradientMix: three stops go A → B → C; mirror is the exact reverse', function (a) {
+    var seq = C.gradientMix(3, 21, false);
+    a.equal(seq[0], 0); a.equal(seq[10], 1); a.equal(seq[20], 2);
+    a.ok(seq.slice(0, 10).every(function (i) { return i <= 1; }), 'first half only A/B');
+    a.ok(seq.slice(11).every(function (i) { return i >= 1; }), 'second half only B/C');
+    var m = C.gradientMix(2, 12, true);
+    a.equal(m.length, 22);
+    for (var k = 1; k < 11; k++) a.equal(m[11 + k], m[11 - k], 'symmetric at ' + k);
+  });
   test('lcm', function (a) { a.equal(C.lcm(4, 6), 12); a.equal(C.lcm(24, 1), 24); a.equal(C.lcm(5, 3), 15); });
   // ---- float control
   function maxFloat(m) {

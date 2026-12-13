@@ -532,6 +532,49 @@
     return { seq: seq, errors: errors };
   }
 
+  // ------------------------------------------------------- colour gradients
+
+  var MAX_GRADIENT = 1024;
+
+  /**
+   * Positions along a gradient, one per thread, each in [0, 1]. `length` threads
+   * run from the first stop (0) to the last (1). With `mirror` the gradient then
+   * runs back again without repeating either end, so 2·length − 2 threads tile
+   * with no seam.
+   */
+  function gradientPositions(length, mirror) {
+    var L = Math.max(2, Math.min(MAX_GRADIENT, length | 0)), out = [];
+    for (var i = 0; i < L; i++) out.push(i / (L - 1));
+    if (mirror) for (var j = L - 2; j >= 1; j--) out.push(out[j]);
+    return out;
+  }
+
+  /** Position t in [0, 1] → { s: segment (stop s to stop s+1), u: 0..1 within it }. */
+  function gradientSegment(t, nStops) {
+    var x = Math.max(0, Math.min(1, t)) * (nStops - 1), s = Math.min(nStops - 2, Math.floor(x));
+    return { s: s, u: x - s };
+  }
+
+  /**
+   * Thread-mix gradient (dégradé): every thread is one of the solid stop colours,
+   * and the share of the next colour grows along the gradient. 1-D error diffusion
+   * spreads the threads of each colour as evenly as possible. Returns stop indices,
+   * one per thread (cyclic); the mirrored half is the exact reverse of the first.
+   */
+  function gradientMix(nStops, length, mirror) {
+    var n = Math.max(2, nStops | 0);
+    var L = Math.max(2, Math.min(MAX_GRADIENT, length | 0)), seq = [], err = 0;
+    for (var i = 0; i < L; i++) {
+      var g = gradientSegment(i / (L - 1), n);
+      err += g.u;
+      var up = err >= 0.5;
+      if (up) err -= 1;
+      seq.push(g.s + (up ? 1 : 0));
+    }
+    if (mirror) for (var j = L - 2; j >= 1; j--) seq.push(seq[j]);
+    return seq;
+  }
+
   /** Full analysis bundle used by the UI. */
   function analyze(m) {
     var H = m.length, W = H ? m[0].length : 0;
@@ -563,7 +606,11 @@
     findLongFloats: findLongFloats,
     faceFloatLengths: faceFloatLengths,
     bindFloats: bindFloats,
-    parseColorOrder: parseColorOrder
+    parseColorOrder: parseColorOrder,
+    gradientPositions: gradientPositions,
+    gradientSegment: gradientSegment,
+    gradientMix: gradientMix,
+    MAX_GRADIENT: MAX_GRADIENT
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

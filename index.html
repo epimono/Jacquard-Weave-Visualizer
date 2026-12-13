@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213122824">
+  <link rel="stylesheet" href="css/style.css?v=20261213125100">
 </head>
 <body>
   <header class="topbar">
@@ -98,6 +98,21 @@
                  title="Letters name the warp colours; a number repeats the next letter. The order repeats across the ends, left to right.">
         </div>
         <div class="row">
+          <label for="warpGradient">Warp gradient</label>
+          <select id="warpGradient" title="Fade through the warp colours A → B → … in order, instead of using the warp order">
+            <option value="none">none</option>
+            <option value="mix">thread mix (weavable)</option>
+            <option value="smooth">smooth blend</option>
+          </select>
+        </div>
+        <div class="row" id="warpGradOptions" hidden>
+          <label for="warpGradLength">over</label>
+          <input type="number" id="warpGradLength" min="2" max="1024" value="48"
+                 title="How many ends the fade from the first colour to the last takes"> ends
+          <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
+            <input type="checkbox" id="warpGradMirror"> there and back</label>
+        </div>
+        <div class="row">
           <span class="label">Weft colours</span>
           <span id="weftColors" class="swatches"></span>
           <button type="button" id="addWeftColor" title="Add a weft colour">+</button>
@@ -107,6 +122,21 @@
           <label for="weftOrder">Weft order</label>
           <input type="text" id="weftOrder" spellcheck="false" placeholder="e.g. 2A B 2A C"
                  title="Letters name the weft colours; a number repeats the next letter. The order repeats over the picks.">
+        </div>
+        <div class="row">
+          <label for="weftGradient">Weft gradient</label>
+          <select id="weftGradient" title="Fade through the weft colours A → B → … in order, instead of using the weft order">
+            <option value="none">none</option>
+            <option value="mix">thread mix (weavable)</option>
+            <option value="smooth">smooth blend</option>
+          </select>
+        </div>
+        <div class="row" id="weftGradOptions" hidden>
+          <label for="weftGradLength">over</label>
+          <input type="number" id="weftGradLength" min="2" max="1024" value="48"
+                 title="How many picks the fade from the first colour to the last takes"> picks
+          <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
+            <input type="checkbox" id="weftGradMirror"> there and back</label>
         </div>
         <div class="row">
           <label for="repeatCell">Repeat cell</label>
@@ -343,10 +373,10 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213122824"></script>
-  <script src="js/render.js?v=20261213122824"></script>
-  <script src="js/jacquard.js?v=20261213122824"></script>
-  <script src="js/brocade.js?v=20261213122824"></script>
-  <script src="js/app.js?v=20261213122824"></script>
+  <script src="js/core.js?v=20261213125100"></script>
+  <script src="js/render.js?v=20261213125100"></script>
+  <script src="js/jacquard.js?v=20261213125100"></script>
+  <script src="js/brocade.js?v=20261213125100"></script>
+  <script src="js/app.js?v=20261213125100"></script>
 </body>
 </html>

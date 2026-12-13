@@ -39,6 +39,11 @@
     warpOrder: 'A',            // colour order across the ends, left to right (cyclic)
     weftColors: ['#efe4cc'],   // weft colour list: A, B, C…
     weftOrder: 'A',            // colour order over the picks, e.g. "2A B 2A C" (cyclic)
+    // Colour gradients: when mode is not 'none' the system fades through its colours
+    // A, B, C… in list order (the colour order is not used). 'mix' = thread-mix
+    // dégradé (solid colours, changing proportions); 'smooth' = blended colours.
+    warpGradient: { mode: 'none', length: 48, mirror: false },
+    weftGradient: { mode: 'none', length: 48, mirror: false },
     unitCell: 24,
     repeatCell: 12,       // repeat cell size; with repeatFit, the largest it may be
     repeatFit: true,      // shrink the repeat cell so the whole width of the piece fits the window
@@ -94,7 +99,9 @@
   var el = {};
   ['picks', 'preset', 'addPick', 'removePick', 'invert', 'messages', 'width', 'autoWidth',
    'oneMeans', 'warpColors', 'addWarpColor', 'removeWarpColor', 'warpOrder',
-   'weftColors', 'addWeftColor', 'removeWeftColor', 'weftOrder', 'unitCell', 'repeatCell', 'repeatFit', 'repeatCellValue', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
+   'weftColors', 'addWeftColor', 'removeWeftColor', 'weftOrder',
+   'warpGradient', 'warpGradOptions', 'warpGradLength', 'warpGradMirror',
+   'weftGradient', 'weftGradOptions', 'weftGradLength', 'weftGradMirror', 'unitCell', 'repeatCell', 'repeatFit', 'repeatCellValue', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
    'floatLimit', 'showFloats', 'bindFloats', 'undoBind', 'floatStatus',
    'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit',
    'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue',
@@ -147,9 +154,39 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
-  /** Per-thread colours (cyclic list) of a system, from its colour list and order. */
+  var GRADIENT_MODES = { none: 1, mix: 1, smooth: 1 };
+  var GRADIENT_CODE = { mix: 'm', smooth: 's' };
+
+  /** A gradient setting from saved data, with defaults and limits applied. */
+  function gradientFrom(o) {
+    o = o || {};
+    return {
+      mode: GRADIENT_MODES[o.mode] ? o.mode : 'none',
+      length: clampInt(o.length || 48, 2, Core.MAX_GRADIENT),
+      mirror: !!o.mirror
+    };
+  }
+
+  /** Per-thread colours of a gradient through the colour list (A → B → …). */
+  function gradientColors(list, g) {
+    if (g.mode === 'mix') {
+      return Core.gradientMix(list.length, g.length, g.mirror).map(function (i) { return list[i]; });
+    }
+    return Core.gradientPositions(g.length, g.mirror).map(function (t) {
+      var seg = Core.gradientSegment(t, list.length);
+      return Render.mix(list[seg.s], list[seg.s + 1], seg.u);
+    });
+  }
+
+  /** Per-thread colours (cyclic list) of a system, from its colour list and order (or gradient). */
   function colorSequence(sys) {
-    var list = state[sys.key + 'Colors'];
+    var list = state[sys.key + 'Colors'], g = state[sys.key + 'Gradient'];
+    if (g.mode !== 'none') {
+      if (list.length < 2) {
+        return { colors: list.slice(0, 1), errors: [sys.label + ' gradient needs at least two colours (use +).'] };
+      }
+      return { colors: gradientColors(list, g), errors: [] };
+    }
     var o = Core.parseColorOrder(state[sys.key + 'Order'], list.length);
     return {
       colors: o.seq.map(function (i) { return list[i]; }),
@@ -621,6 +658,18 @@
     state.oneMeans = el.oneMeans.value;
     state.warpOrder = el.warpOrder.value;
     state.weftOrder = el.weftOrder.value;
+    [SYSTEMS.warp, SYSTEMS.weft].forEach(function (sys) {
+      state[sys.key + 'Gradient'] = gradientFrom({
+        mode: el[sys.key + 'Gradient'].value,
+        length: el[sys.key + 'GradLength'].value,
+        mirror: el[sys.key + 'GradMirror'].checked
+      });
+      if (state[sys.key + 'Gradient'].mode !== 'none' && state[sys.key + 'Colors'].length < 2) {
+        // A gradient needs somewhere to go: add a second colour.
+        addColor(sys, true);
+      }
+    });
+    writeGradientControls();
     state.unitCell = clampInt(el.unitCell.value, 4, 64);
     state.repeatCell = clampInt(el.repeatCell.value, 1, 64);
     state.repeatFit = el.repeatFit.checked;
@@ -661,6 +710,7 @@
     el.weftOrder.value = state.weftOrder;
     buildSwatches(SYSTEMS.warp);
     buildSwatches(SYSTEMS.weft);
+    writeGradientControls();
     el.unitCell.value = state.unitCell;
     el.repeatCell.value = state.repeatCell;
     el.repeatFit.checked = state.repeatFit;
@@ -674,6 +724,18 @@
     writeBrocadeControls();
     writeLookControls();
     el.picks.value = valuesText();
+  }
+
+  function writeGradientControls() {
+    [SYSTEMS.warp, SYSTEMS.weft].forEach(function (sys) {
+      var g = state[sys.key + 'Gradient'];
+      el[sys.key + 'Gradient'].value = g.mode;
+      el[sys.key + 'GradLength'].value = g.length;
+      el[sys.key + 'GradMirror'].checked = g.mirror;
+      el[sys.key + 'GradOptions'].hidden = g.mode === 'none';
+      // The order is not used while a gradient runs through the colours.
+      el[sys.key + 'Order'].disabled = g.mode !== 'none';
+    });
   }
 
   // ------------------------------------------------------------- look
@@ -987,6 +1049,8 @@
     state.weftColors = p[1].split(',');
     state.weftOrder = p[2] || 'A';
     state.warpOrder = p[3] || 'A';
+    state.warpGradient = gradientFrom();
+    state.weftGradient = gradientFrom();
     writeSettingsToControls();
     render();
   });
@@ -1010,13 +1074,20 @@
     el['remove' + sys.Key + 'Color'].disabled = list.length <= 1;
   }
 
-  function addColor(sys) {
+  /** Add a colour. `quiet`: only change the state (the caller redraws). */
+  function addColor(sys, quiet) {
     var list = state[sys.key + 'Colors'];
     if (list.length >= MAX_COLORS) return;
     var last = list[list.length - 1];
-    list.push(Render.mix(last, list.length % 2 ? '#ffffff' : '#000000', 0.25));
+    var lighter = list.length % 2;
+    if (quiet) {
+      // A gradient's second colour: clearly different, lighter for a dark colour and darker for a light one.
+      lighter = Render.hexToRgb(last).reduce(function (t, v) { return t + v; }, 0) < 384;
+    }
+    list.push(Render.mix(last, lighter ? '#ffffff' : '#000000', quiet ? 0.6 : 0.25));
     // A new colour is only useful once it is in the order; append it once.
     state[sys.key + 'Order'] = (state[sys.key + 'Order'].trim() || 'A') + ' ' + String.fromCharCode(64 + list.length);
+    if (quiet) { buildSwatches(sys); el[sys.key + 'Order'].value = state[sys.key + 'Order']; return; }
     writeSettingsToControls();
     render();
   }
@@ -1066,7 +1137,8 @@
     setValues(valuesFromMatrix(m));
   });
 
-  ['width', 'autoWidth', 'oneMeans', 'warpOrder', 'weftOrder', 'unitCell', 'repeatCell', 'repeatFit',
+  ['width', 'autoWidth', 'oneMeans', 'warpOrder', 'weftOrder',
+   'warpGradient', 'warpGradLength', 'warpGradMirror', 'weftGradient', 'weftGradLength', 'weftGradMirror', 'unitCell', 'repeatCell', 'repeatFit',
    'nx', 'ny', 'repeatMode', 'showBorders', 'showGrid', 'repeatStyle', 'cover',
    'floatLimit', 'showFloats'].forEach(function (id) {
     el[id].addEventListener('input', readSettings);
@@ -1147,7 +1219,9 @@
       oneMeans: state.oneMeans,
       colors: {
         warp: state.warpColors[0], warps: state.warpColors.slice(), warpOrder: state.warpOrder,
-        weft: state.weftColors[0], wefts: state.weftColors.slice(), weftOrder: state.weftOrder
+        weft: state.weftColors[0], wefts: state.weftColors.slice(), weftOrder: state.weftOrder,
+        warpGradient: Object.assign({}, state.warpGradient),
+        weftGradient: Object.assign({}, state.weftGradient)
       },
       repeat: { mode: state.repeatMode, x: state.nx, y: state.ny, ends: state.ends, picks: state.picks, fit: state.repeatFit },
       style: { unit: state.unitStyle, repeat: state.repeatStyle, yarnWidth: state.cover },
@@ -1198,6 +1272,7 @@
           }
           var order = o.colors[sys.key + 'Order'];
           state[sys.key + 'Order'] = typeof order === 'string' ? order : 'A';
+          state[sys.key + 'Gradient'] = gradientFrom(o.colors[sys.key + 'Gradient']);
         });
       }
       if (o.repeat) {
@@ -1253,6 +1328,11 @@
       q.set('fc', state.weftColors.map(function (c) { return c.slice(1); }).join('-'));
       if (state.warpColors.length > 1 || state.warpOrder.trim() !== 'A') q.set('ao', state.warpOrder);
       if (state.weftColors.length > 1 || state.weftOrder.trim() !== 'A') q.set('wo', state.weftOrder);
+      // Gradients: ag (warp) / fg (weft) = <m|s><length>[r], r = there and back.
+      [['ag', state.warpGradient], ['fg', state.weftGradient]].forEach(function (p) {
+        var g = p[1];
+        if (g.mode !== 'none') q.set(p[0], GRADIENT_CODE[g.mode] + g.length + (g.mirror ? 'r' : ''));
+      });
       if (state.repeatMode === 'threads') q.set('t', state.ends + 'x' + state.picks);
       else q.set('r', state.nx + 'x' + state.ny);
       q.set('st', STYLE_CODE[state.unitStyle] + STYLE_CODE[state.repeatStyle] + state.cover);
@@ -1305,6 +1385,10 @@
     state.weftColors = hexList.test(q.get('fc') || '') ? toList(q.get('fc')) : ['#efe4cc'];
     state.warpOrder = q.has('ao') ? q.get('ao') : 'A';
     state.weftOrder = q.has('wo') ? q.get('wo') : 'A';
+    [['ag', 'warpGradient'], ['fg', 'weftGradient']].forEach(function (p) {
+      var g = /^([ms])(\d+)(r?)$/.exec(q.get(p[0]) || '');
+      state[p[1]] = gradientFrom(g ? { mode: g[1] === 'm' ? 'mix' : 'smooth', length: +g[2], mirror: g[3] === 'r' } : null);
+    });
     var r = /^(\d+)x(\d+)$/.exec(q.get('r') || '');
     if (r) { state.nx = clampInt(r[1], 1, MAX_UNITS); state.ny = clampInt(r[2], 1, MAX_UNITS); state.repeatMode = 'units'; }
     var tt = /^(\d+)x(\d+)$/.exec(q.get('t') || '');

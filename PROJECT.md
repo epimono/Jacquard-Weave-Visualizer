@@ -22,7 +22,7 @@ Decided with the user (2026-12-11):
 | Brocade | Optional supplementary **pattern weft** over the ground: a motif (binary codes, presets, or an image) tiled over the cloth; one pattern pick per 1–3 ground picks; tie-downs every *n* ends stepping sideways; continuous (floats on the back) or discontinuous (hand brocade) outside the motif; face or back view; one pattern colour. Added 2026-12-11. |
 | Image → jacquard | Load an image (or a built-in sample), scale to ends × picks, and make a jacquard design. Default method maps tones to weave structures (true jacquard); dither and threshold are offered too. The image never leaves the browser. Added 2026-12-11. |
 | Repeat size | Default: **in threads** (ends × picks, default 48 × 48), partial units allowed at the right/bottom edge. Alternative: whole weave units (nx × ny). Added 2026-12-11 so small units with long colour orders show the full plaid. |
-| Rendering | Three styles, per window: flat **drawdown**, **silk** (densely set lustrous silk; called "brocade silk" until 2026-12-12; added 2026-12-11), and **woven vinyl** (look of coated-vinyl woven placemats, à la Chilewich®; added 2026-12-11). **Multiple warp and weft colours**, each system with its own repeating colour order (wefts and warps added 2026-12-11). |
+| Rendering | Three styles, per window: flat **drawdown**, **silk** (densely set lustrous silk; called "brocade silk" until 2026-12-12; added 2026-12-11), and **woven vinyl** (look of coated-vinyl woven placemats, à la Chilewich®; added 2026-12-11). **Multiple warp and weft colours**, each system with its own repeating colour order (wefts and warps added 2026-12-11). **Colour gradients** per system (added 2026-12-13): thread mix (weavable dégradé) or smooth blend. |
 | Jacquard | Treat designs as jacquard: every pick is an arbitrary row, so figured patterns (mixed structures) are first-class. One digit per end means no shaft limits. |
 | Structure feedback | Identify known structures (plain, twill, satin, basket, ribs…) and warn about non-interlacing threads. |
 | Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). |
@@ -71,6 +71,18 @@ pick 1 and shows them as a swatch row above the grid (warp) and a swatch column 
 (weft). Colour-and-weave check: 2/2 twill (`3,6,12,9`) with `4A 4B` black/cream in both
 systems must show houndstooth; plain weave with the same colours must show gingham — both
 verified by eye.
+
+**Gradients** (added 2026-12-13). Instead of its order, a system can fade through its colour
+list A → B → … (≥ 2 colours; turning a gradient on with one colour adds a second) over
+`length` threads (2–1024), optionally **there and back** (`mirror`: then 2·length − 2
+threads, reversed without repeating either end, so the cycle has no seam). Thread i of the
+forward half sits at t = i / (length − 1) (`WeaveCore.gradientPositions`), in segment
+s = ⌊t·(n−1)⌋ with local u (`gradientSegment`). **Smooth**: the RGB mix of stops s and s+1 at u
+(not weavable with solid yarns; shows the colour idea). **Thread mix** (`gradientMix`): each
+thread is stop s or s+1, chosen by 1-D error diffusion on u (err += u; take s+1 when
+err ≥ ½, then err −= 1), so the share of the next colour rises evenly — the way an ombré is
+actually woven. The result is just a longer per-thread colour list, so tiling, the back view
+and the lcm rule above apply unchanged; the order field is disabled while a gradient is on.
 
 ### Image → jacquard (`js/jacquard.js`)
 1. The app draws the image onto a canvas of exactly **ends × picks** pixels (high-quality
@@ -289,6 +301,7 @@ or move number) as in e.g. Watson's *Textile Design and Colour*.
   `t=EndsxPicks` (thread mode) or `r=NxM` (unit mode; old links without `t` open in unit mode),
   `st` e.g. `fw86` = unit flat, repeat woven vinyl, vinyl strip width 86 % (`s` = silk); `wc` / `fc` = warp / weft
   colours joined by `-`; `ao` / `wo` = warp / weft order, only when not plain `A`;
+  `ag` / `fg` = warp / weft gradient, only when on: `<m|s><length>[r]` (m = thread mix, s = smooth, r = there and back);
   `fl` = float limit, only when not 6; `rf=0` = repeat auto-fit off; brocade only when on: `br=<c|d><ratio>-<tie>-<step>[-b]`,
   `bm` = motif codes joined by `.`, `bc` = pattern colour), so
   links are shareable and reload-safe. JSON is the file format.
@@ -306,7 +319,9 @@ or move number) as in e.g. Watson's *Textile Design and Colour*.
 { "format": "weave-lift-plan", "version": 1, "codes": ["1100","0110","0011","1001"],
   "width": 4, "autoWidth": true, "oneMeans": "warp-up",
   "colors": {"warp": "#1f2a44", "warps": ["#1f2a44", "#efe4cc"], "warpOrder": "4A 4B",
-             "weft": "#efe4cc", "wefts": ["#efe4cc", "#b8443a"], "weftOrder": "6A 2B"},
+             "weft": "#efe4cc", "wefts": ["#efe4cc", "#b8443a"], "weftOrder": "6A 2B",
+             "warpGradient": {"mode": "none", "length": 48, "mirror": false},
+             "weftGradient": {"mode": "mix", "length": 48, "mirror": true}},
   "repeat": {"mode": "threads", "ends": 48, "picks": 48, "x": 4, "y": 4},
   "style": {"unit": "flat", "repeat": "woven", "yarnWidth": 86},
   "floats": {"limit": 6},
@@ -476,6 +491,10 @@ Outstanding / ideas (not started):
     cross-section layer order follows over/under; `faceFloatLengths` on plain, 3/1 twill,
     wrapping and dead lines; `detectRegions` finds plain|satin halves and every library
     structure tiled alone (60 × 60, no seam).
+17. Colour gradients: positions run 0 → 1 evenly and the mirrored half reverses without
+    repeating the ends; thread mix uses only stop colours, starts on the first and ends on
+    the last, the next colour's share rises quarter by quarter (≈ half overall for two
+    stops), three stops pass A → B → C, and the mirrored sequence is symmetric.
 
 ## 7. Known bugs, limitations, open questions
 

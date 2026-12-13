@@ -66,6 +66,14 @@ body { margin: 0; }
   margin-bottom: 12px;
 }
 .card h2 { margin: 0 0 8px; font-size: 0.95rem; letter-spacing: 0.02em; }
+/* Left-column cards fold to their heading (js: foldable cards). */
+.card-fold { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  cursor: pointer; font: inherit; color: inherit; }
+.card-fold:focus-visible { outline: 2px solid var(--accent, #4a6fa5); outline-offset: 2px; border-radius: 3px; }
+.card-fold::before { content: '▾'; display: inline-block; width: 0.9em; color: var(--muted); transition: transform 0.15s; }
+.card.folded .card-fold::before { transform: rotate(-90deg); }
+.card.folded > h2 { margin-bottom: 0; }
+.card.folded > :not(h2) { display: none; }
 
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .row[hidden], .check[hidden], button[hidden] { display: none; }

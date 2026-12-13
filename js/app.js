@@ -386,6 +386,28 @@
     requestAnimationFrame(function () { requestAnimationFrame(refitRepeat); });
     setTimeout(refitRepeat, 250);
   }
+  // Left-column cards fold to their heading. All but the first (Picks) and the last
+  // (File) start folded on every visit; a click on the heading opens or closes one.
+  (function () {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.controls > section.card'));
+    cards.forEach(function (card, i) {
+      var h2 = card.querySelector(':scope > h2');
+      if (!h2) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card-fold';
+      while (h2.firstChild) btn.appendChild(h2.firstChild);
+      h2.appendChild(btn);
+      var set = function (folded) {
+        card.classList.toggle('folded', folded);
+        btn.setAttribute('aria-expanded', String(!folded));
+        btn.title = folded ? 'Show this card' : 'Fold this card';
+      };
+      set(i !== 0 && i !== cards.length - 1);
+      btn.addEventListener('click', function () { set(!card.classList.contains('folded')); });
+    });
+  })();
+
   if (sidebarToggle) {
     sidebarToggle.addEventListener('click', function () {
       setSidebar(!layoutEl.classList.contains('sidebar-collapsed'), true);

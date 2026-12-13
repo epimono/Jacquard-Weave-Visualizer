@@ -33,6 +33,7 @@ Decided with the user (2026-12-11):
 | Layout | Controls in a left column that can be minimised to a narrow strip (choice kept in `localStorage`, key `jacquard-weave.sidebarCollapsed`); the Display card (Material, Colour, Size, Look) is in the left column before File; on wide windows the left and right columns scroll separately. Left cards fold to their heading (click it); all but the first (Picks) and last (File) start folded on every visit. Added 2026-12-13. |
 | Export | SVG (each window) and JSON (design). |
 | Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). The hover highlight is not exported; the rest is part of the SVG. A "view from afar" blur was added the same day and removed at the user's request ("doing too much"). |
+| Icon and link preview | `assets/`: tab icon (`icon-64.png`), Apple touch icon (180 px), `social-preview.jpg` (1280 × 640, also for GitHub's Social preview) and `avatar.jpg` (1024², for a GitHub avatar), all cropped from a woven jacquard render; `og:`/`twitter:` tags in `index.html` use absolute Pages URLs. Added 2026-12-13. |
 | Brand naming | The UI says "Woven vinyl", never the trademark; Chilewich is only the visual reference. |
 | Sibling projects | The `weave/` parent folder holds unrelated gyroid/mad-weave files; ignore them. |
 

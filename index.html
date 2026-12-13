@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213125100">
+  <link rel="stylesheet" href="css/style.css?v=20261213125411">
 </head>
 <body>
   <header class="topbar">
@@ -52,6 +52,60 @@
           <button type="button" id="invert" title="Swap warp-up and weft-up in every cell">Invert</button>
         </div>
         <div id="messages" class="messages" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Image → jacquard</h2>
+        <p class="hint">Turns a picture into a jacquard design. The image stays on your computer.</p>
+        <div class="row buttons">
+          <label class="button" for="imgFile">Choose image…</label>
+          <input type="file" id="imgFile" accept="image/*" hidden>
+          <button type="button" id="imgSample">Use sample</button>
+        </div>
+        <canvas id="imgPreview" class="img-preview" width="1" height="1" hidden
+                title="Tone map: how the image is divided before weaving"></canvas>
+        <div class="row">
+          <label for="imgEnds">Ends</label>
+          <input type="number" id="imgEnds" min="4" max="256" value="64">
+          <label for="imgPicks">Picks</label>
+          <input type="number" id="imgPicks" min="4" max="1024" value="64">
+          <label class="check"><input type="checkbox" id="imgAspect" checked> keep shape</label>
+        </div>
+        <div class="row">
+          <label for="imgTarget">Use for</label>
+          <select id="imgTarget">
+            <option value="ground">the ground weave</option>
+            <option value="motif">the brocade motif (dark = pattern)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="imgMethod">Method</label>
+          <select id="imgMethod">
+            <option value="structures">Weave structures per tone (jacquard)</option>
+            <option value="dither">Dither (dot density)</option>
+            <option value="threshold">Threshold (black/white)</option>
+          </select>
+        </div>
+        <div class="row" id="imgTonesRow">
+          <label for="imgTones">Tones</label>
+          <select id="imgTones">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+          <span class="hint">darkest first</span>
+        </div>
+        <div id="imgStructs" class="img-structs"></div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="imgStretch" checked> stretch contrast</label>
+          <label class="check"><input type="checkbox" id="imgInvert"> invert</label>
+          <label class="check"><input type="checkbox" id="imgBind" checked> keep floats within the float limit</label>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="imgApply" disabled>Make jacquard design</button>
+        </div>
+        <div id="imgStatus" class="hint" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -254,60 +308,6 @@
       </section>
 
       <section class="card">
-        <h2>Image → jacquard</h2>
-        <p class="hint">Turns a picture into a jacquard design. The image stays on your computer.</p>
-        <div class="row buttons">
-          <label class="button" for="imgFile">Choose image…</label>
-          <input type="file" id="imgFile" accept="image/*" hidden>
-          <button type="button" id="imgSample">Use sample</button>
-        </div>
-        <canvas id="imgPreview" class="img-preview" width="1" height="1" hidden
-                title="Tone map: how the image is divided before weaving"></canvas>
-        <div class="row">
-          <label for="imgEnds">Ends</label>
-          <input type="number" id="imgEnds" min="4" max="256" value="64">
-          <label for="imgPicks">Picks</label>
-          <input type="number" id="imgPicks" min="4" max="1024" value="64">
-          <label class="check"><input type="checkbox" id="imgAspect" checked> keep shape</label>
-        </div>
-        <div class="row">
-          <label for="imgTarget">Use for</label>
-          <select id="imgTarget">
-            <option value="ground">the ground weave</option>
-            <option value="motif">the brocade motif (dark = pattern)</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="imgMethod">Method</label>
-          <select id="imgMethod">
-            <option value="structures">Weave structures per tone (jacquard)</option>
-            <option value="dither">Dither (dot density)</option>
-            <option value="threshold">Threshold (black/white)</option>
-          </select>
-        </div>
-        <div class="row" id="imgTonesRow">
-          <label for="imgTones">Tones</label>
-          <select id="imgTones">
-            <option value="2">2</option>
-            <option value="3" selected>3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-          </select>
-          <span class="hint">darkest first</span>
-        </div>
-        <div id="imgStructs" class="img-structs"></div>
-        <div class="row">
-          <label class="check"><input type="checkbox" id="imgStretch" checked> stretch contrast</label>
-          <label class="check"><input type="checkbox" id="imgInvert"> invert</label>
-          <label class="check"><input type="checkbox" id="imgBind" checked> keep floats within the float limit</label>
-        </div>
-        <div class="row buttons">
-          <button type="button" id="imgApply" disabled>Make jacquard design</button>
-        </div>
-        <div id="imgStatus" class="hint" aria-live="polite"></div>
-      </section>
-
-      <section class="card">
         <h2>File</h2>
         <div class="row buttons">
           <button type="button" id="saveJson">Save JSON</button>
@@ -373,10 +373,10 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213125100"></script>
-  <script src="js/render.js?v=20261213125100"></script>
-  <script src="js/jacquard.js?v=20261213125100"></script>
-  <script src="js/brocade.js?v=20261213125100"></script>
-  <script src="js/app.js?v=20261213125100"></script>
+  <script src="js/core.js?v=20261213125411"></script>
+  <script src="js/render.js?v=20261213125411"></script>
+  <script src="js/jacquard.js?v=20261213125411"></script>
+  <script src="js/brocade.js?v=20261213125411"></script>
+  <script src="js/app.js?v=20261213125411"></script>
 </body>
 </html>

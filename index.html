@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213155744">
+  <link rel="stylesheet" href="css/style.css?v=20261213160211">
 </head>
 <body>
   <header class="topbar">
@@ -332,8 +332,8 @@
           <div class="row">
             <label for="repeatStyle">Repeat style</label>
             <select id="repeatStyle">
+              <option value="silk" selected>Silk</option>
               <option value="woven">Woven vinyl</option>
-              <option value="silk">Silk</option>
             </select>
           </div>
           <div class="row">
@@ -432,8 +432,8 @@
           <h3>Size</h3>
           <div class="row">
             <label for="repeatCell">Repeat cell</label>
-            <input type="range" id="repeatCell" min="1" max="40" value="12">
-            <span id="repeatCellShown" class="hint">12 px</span>
+            <input type="range" id="repeatCell" min="1" max="5" value="2">
+            <span id="repeatCellShown" class="hint">2 px</span>
           </div>
           <div class="row">
             <label class="check" title="When the piece is too wide for the window, use smaller cells (down to 1 px) so all of it fits; the slider sets the largest size">
@@ -444,7 +444,7 @@
             <label for="repeatMode">Repeat size</label>
             <select id="repeatMode">
               <option value="threads">in threads (ends × picks)</option>
-              <option value="units">in weave units</option>
+              <option value="units" selected>in weave units</option>
             </select>
           </div>
           <div class="row">
@@ -545,12 +545,12 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213155744"></script>
-  <script src="js/render.js?v=20261213155744"></script>
-  <script src="js/jacquard.js?v=20261213155744"></script>
-  <script src="js/brocade.js?v=20261213155744"></script>
-  <script src="js/automaton.js?v=20261213155744"></script>
-  <script src="js/oeis.js?v=20261213155744"></script>
-  <script src="js/app.js?v=20261213155744"></script>
+  <script src="js/core.js?v=20261213160211"></script>
+  <script src="js/render.js?v=20261213160211"></script>
+  <script src="js/jacquard.js?v=20261213160211"></script>
+  <script src="js/brocade.js?v=20261213160211"></script>
+  <script src="js/automaton.js?v=20261213160211"></script>
+  <script src="js/oeis.js?v=20261213160211"></script>
+  <script src="js/app.js?v=20261213160211"></script>
 </body>
 </html>

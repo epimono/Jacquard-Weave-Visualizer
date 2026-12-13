@@ -49,16 +49,16 @@
     warpGradient: { mode: 'none', length: 48, mirror: false },
     weftGradient: { mode: 'none', length: 48, mirror: false },
     unitCell: 24,
-    repeatCell: 12,       // repeat cell size; with repeatFit, the largest it may be
+    repeatCell: 2,        // repeat cell size; with repeatFit, the largest it may be
     repeatFit: true,      // shrink the repeat cell so the whole width of the piece fits the window
     unitStyle: 'flat',
-    repeatStyle: 'woven',
+    repeatStyle: 'silk',
     cover: 86,            // vinyl strip width, % of thread spacing (woven vinyl style)
-    repeatMode: 'threads',     // 'threads': repeat window is ends × picks; 'units': nx × ny weave units
+    repeatMode: 'units',       // 'threads': repeat window is ends × picks; 'units': nx × ny weave units
     ends: 48,
     picks: 48,
-    nx: 4,
-    ny: 4,
+    nx: 24,               // 24 × 24 units of the default 2 × 2 plain weave = 48 × 48 threads
+    ny: 24,
     showBorders: false,
     showGrid: false,
     floatLimit: 6,       // longest allowed float (float control)
@@ -1606,9 +1606,9 @@
     state.width = w;
     // Fit both windows to the new size.
     state.unitCell = clampInt(Math.floor(720 / w), 6, 24);   // slider minimum is 6
-    state.repeatMode = 'threads';
-    state.ends = Math.min(MAX_THREADS, w * 2);
-    state.picks = Math.min(MAX_THREADS, h * 2);
+    state.repeatMode = 'units';
+    state.nx = 2;
+    state.ny = 2;
     state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, STYLE_REPEAT_CELL[state.repeatStyle]);
     parseMessages = { errors: [], warnings: [] };
     writeSettingsToControls();
@@ -1711,17 +1711,25 @@
    */
   function applyCells(cellsM, opts) {
     var w = cellsM[0].length, h = cellsM.length, size = w + ' ends × ' + h + ' picks';
-    var fitRepeat = function () {
-      state.repeatMode = 'threads';
-      state.ends = Math.min(MAX_THREADS, w * 2);
-      state.picks = Math.min(MAX_THREADS, h * 2);
+    // Two repeats across and down: as 2 × 2 weave units for a design; in threads for a
+    // brocade motif, whose size is not the unit's.
+    var fitRepeat = function (motif) {
+      if (motif) {
+        state.repeatMode = 'threads';
+        state.ends = Math.min(MAX_THREADS, w * 2);
+        state.picks = Math.min(MAX_THREADS, h * 2);
+      } else {
+        state.repeatMode = 'units';
+        state.nx = 2;
+        state.ny = 2;
+      }
       state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, STYLE_REPEAT_CELL[state.repeatStyle]);
     };
     if (opts.target === 'motif') {
       state.brocade.motif = cellsM;
       state.brocade.on = true;
       brocadeErrors = [];
-      fitRepeat();
+      fitRepeat(true);
       writeSettingsToControls();
       render();
       return { size: 'Brocade motif ' + size, note: '' };

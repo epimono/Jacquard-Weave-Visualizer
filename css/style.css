@@ -34,6 +34,18 @@ body { margin: 0; }
   .layout { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Wide windows: the page itself does not scroll. The header stays put and the
+   controls column and the views column each scroll on their own. Narrow windows
+   (one column) keep ordinary page scrolling. */
+@media (min-width: 861px) {
+  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { flex: none; }
+  .layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch;
+    padding-bottom: 0; }
+  .controls, .views { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+  .controls { padding-right: 4px; scrollbar-gutter: stable; }
+}
+
 /* The left column can be minimised to a narrow strip with one button. */
 .sidebar-toggle { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: flex-start;
   margin-bottom: 12px; color: var(--muted); }
@@ -116,7 +128,7 @@ button:focus-visible, .button:focus-visible { outline: 2px solid var(--accent); 
 .canvas svg { display: block; }
 #unitView svg { cursor: crosshair; touch-action: none; user-select: none; }
 /* The repeat may grow nearly to the window height before it scrolls. */
-#repeatView { max-height: 90vh; }
+#repeatView { max-height: 80vh; }
 
 .analysis { margin-top: 10px; font-size: 0.88rem; }
 .analysis .structure { font-weight: 600; font-size: 1rem; }
@@ -136,6 +148,7 @@ input[type=text] { font: inherit; font-size: 0.9rem; border: 1px solid var(--lin
 .img-structs { display: flex; flex-direction: column; gap: 4px; }
 .img-structs .row { margin: 0; }
 .img-structs .tone, #caStructs .tone { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 3px; flex: none; }
+.oe-rule { flex: 1 1 160px; min-width: 0; }
 .img-structs select { flex: 1; min-width: 0; }
 
 .float-control { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -164,5 +177,8 @@ button:disabled:hover { background: #f3f1ec; }
    Everything below the drawing takes that width and wraps instead of widening the card. */
 .unit-card { width: fit-content; max-width: 100%; min-width: min(100%, 420px); }
 .unit-card > :not(.view-head):not(#unitView) { width: 0; min-width: 100%; }
-/* Display and Look sit under the Repeat card, side by side when there is room. */
-.view-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 12px; align-items: start; }
+/* One Display card under the Repeat card: display settings and the Look settings
+   side by side when there is room. */
+.view-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 24px; align-items: start; }
+.display-card h3 { margin: 16px 0 8px; font-size: 0.88rem; color: var(--muted); letter-spacing: 0.02em; }
+.display-card .settings-col:first-child > h3:first-child { margin-top: 4px; }

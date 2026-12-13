@@ -21,14 +21,16 @@ Decided with the user (2026-12-11):
 | Float control | Float limit (default 6, min 3). Floats longer than it are outlined in the unit; "Add binding points" flips single cells until every float fits, shows them as dots, and can be undone. The image panel applies it automatically (option, on by default). Added 2026-12-11. |
 | Brocade | Optional supplementary **pattern weft** over the ground: a motif (binary codes, presets, or an image) tiled over the cloth; one pattern pick per 1–3 ground picks; tie-downs every *n* ends stepping sideways; continuous (floats on the back) or discontinuous (hand brocade) outside the motif; face or back view; one pattern colour. Added 2026-12-11. |
 | Cellular automaton | "Designs itself" patterns after L. Taalman, *AutoScarf: The Scarf That Designs Itself* (Bridges 2026): each generation (pick band) follows from the one before by a rule on the three cells above it, L, C, R (the paper's grid layout; brick and lock were tried and removed the same day at the user's request); used as weave structures per cell, raw pick codes, or the brocade motif. Added 2026-12-13. |
+| OEIS sequence | Brought back 2026-12-13 as its own card under Cellular automaton: each term of an integer sequence is one pick in binary (1 bit = live cell). Terms are fetched from oeis.org by A-number (JSON API, CORS allowed; only the A-number is sent, only on request) or typed/pasted; suggestions list; bits as written (right-aligned), centred, or mirrored (bit k = end k+1, the old LSB-left reading); used as pick codes, weave structures per bit, or brocade motif. |
 | Image → jacquard | Load an image (or a built-in sample), scale to ends × picks, and make a jacquard design. Default method maps tones to weave structures (true jacquard); dither and threshold are offered too. The image never leaves the browser. Added 2026-12-11. |
 | Repeat size | Default: **in threads** (ends × picks, default 48 × 48), partial units allowed at the right/bottom edge. Alternative: whole weave units (nx × ny). Added 2026-12-11 so small units with long colour orders show the full plaid. |
 | Rendering | Three styles, per window: flat **drawdown**, **silk** (densely set lustrous silk; called "brocade silk" until 2026-12-12; added 2026-12-11), and **woven vinyl** (look of coated-vinyl woven placemats, à la Chilewich®; added 2026-12-11). **Multiple warp and weft colours**, each system with its own repeating colour order (wefts and warps added 2026-12-11). **Colour gradients** per system (added 2026-12-13): thread mix (weavable dégradé) or smooth blend. |
 | Jacquard | Treat designs as jacquard: every pick is an arbitrary row, so figured patterns (mixed structures) are first-class. One digit per end means no shaft limits. |
 | Structure feedback | Identify known structures (plain, twill, satin, basket, ribs…) and warn about non-interlacing threads. |
-| Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). |
+| Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). The OEIS panel came back on 2026-12-13 as a card that turns terms into binary codes. |
 | Platform | Standalone HTML + CSS + plain JS; no build step; GitHub (Pages) friendly. |
-| Layout | Controls in a left column that can be minimised to a narrow strip (choice kept in `localStorage`, key `jacquard-weave.sidebarCollapsed`); Display and Look sit under the Repeat card. Added 2026-12-13. |
+| Repeat cell by style | Each repeat style starts at its own cell size: woven vinyl 12 px, silk 2 px (silk is finely set). Choosing a style, or opening a link/file with it, sets that size; the slider still changes it, within 1–40 px for woven and 1–5 px for silk (larger sizes are lowered to 5). Added 2026-12-13. |
+| Layout | Controls in a left column that can be minimised to a narrow strip (choice kept in `localStorage`, key `jacquard-weave.sidebarCollapsed`); the Display card (Material, Colour, Size, Look) is in the left column before File; on wide windows the left and right columns scroll separately. Added 2026-12-13. |
 | Export | SVG (each window) and JSON (design). |
 | Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). The hover highlight is not exported; the rest is part of the SVG. A "view from afar" blur was added the same day and removed at the user's request ("doing too much"). |
 | Brand naming | The UI says "Woven vinyl", never the trademark; Chilewich is only the visual reference. |
@@ -148,6 +150,31 @@ at the top like every pick. Uses: weave structures per cell (live → one librar
 off → another, sampled in cloth coordinates as in Image → jacquard), the cells as pick codes
 (live = warp up; binding points added within the float limit if asked), or the brocade
 motif (live = pattern weft on the face).
+
+### OEIS sequences (`js/oeis.js`, added 2026-12-13)
+Term t (BigInt, sign dropped) is one pick. Width W = longest term in binary, capped at
+⌊256 / cell size⌋ (longer terms keep their lowest W bits, reported). Layouts: **as written**
+— MSB left, right-aligned (pad 0s on the left; A001317 gives Pascal's triangle mod 2);
+**centred** — as written, ⌊pad/2⌋ 0s on the left, the rest on the right (centred CA rows such
+as A038183 rule 90); **mirrored** — LSB left, left-aligned, bit k lifts end k + 1. Fetch:
+`https://oeis.org/search?fmt=json&q=id:Annnnnn` (the API's `data` field, ~30–50 terms; b-files
+send no CORS header so are not used). The cells then go through the same `applyCells` as the
+cellular automaton (pick codes / structures per bit / brocade motif, block × block threads).
+Suggestions (checked on oeis.org 2026-12-13): A001317, A038183, A110240, A038184, A118108,
+A118173, A006977, A000045, A001045, A001333, A000695, A001196, A000225.
+
+**Recurrences** (added 2026-12-13): the API gives only ~25–50 terms, so a recurrence
+`a(n) = …` calculates more. It is parsed by a small grammar (never `eval`), on BigInt: numbers,
+`n`, `a(<expr>)` (any earlier index), `( )`, unary −, `^`/`**` (power, right-assoc.),
+`* / mod %` (`/` rounds down, `mod` is ≥ 0), `+ −`, `<< >>`, `and &`, `xor`, `or |`
+(loosest last); a leading `a(n) =` is ignored. `n` of the first term is the OEIS offset (input
+"first term is n ="). Given terms are kept; each one the rule can compute from earlier ones is
+checked and the first mismatch is reported. With a count larger than the terms given, the rest
+are calculated (up to the pick limit; a term over 65536 bits stops it). Every suggestion
+carries a rule that reproduces all terms oeis.org returns from the first one or two
+(checked against the live data); cellular automata rows combine shifted copies of the row
+before: rows growing one cell on each side use L = a, C = a << 1, R = a << 2 (rule 30:
+`a(n-1) xor ((a(n-1) << 1) or (a(n-1) << 2))`), rows growing on one side shift by one.
 
 ### Brocade (`js/brocade.js`)
 - Terminology (decided 2026-12-12): "brocade" here is the weaver's sense, a figure made by a
@@ -356,7 +383,7 @@ array of code strings, and old files with decimal `picks` (+ `bitOrder`).
 ## 4. Code organisation
 
 ```
-index.html          page layout; loads js/*.js in order core → render → jacquard → brocade → automaton → app
+index.html          page layout; loads js/*.js in order core → render → jacquard → brocade → automaton → oeis → app
 css/style.css       styles
 js/core.js          pure math: parseCodes/codeToValue/valueToCode (+ legacy decimal
                     parseInput), encode/decode, periods, floats, classify, analyze,
@@ -368,6 +395,8 @@ js/brocade.js       brocade model: build (unit + per-pick states), analyze, back
                     built-in motifs (pure; no DOM)
 js/automaton.js     cellular automata (AutoScarf rules, grid layout): run (+ repeat detection),
                     firstRow, toMatrix (pure; no DOM)
+js/oeis.js          integer sequences as picks: suggestions, A-number, term parsing (BigInt),
+                    binary layouts, OEIS JSON reading (pure; the app does the fetch)
 js/jacquard.js      image → jacquard design: gray conversion, tone quantisation, structure library,
                     structure mapping, dither, threshold (pure; no DOM)
 js/app.js           UI state, events, cell painting, image panel, JSON/SVG export, URL hash;
@@ -377,7 +406,7 @@ tests/index.html    browser test runner (title becomes "PASS n" / "FAIL k/n")
 tools/stamp-version.sh  sets ?v=<timestamp> on asset links in both pages (cache-proofing)
 .githooks/pre-commit    runs it on commits touching js/css/pages (git config core.hooksPath .githooks)
 tests/harness.js    tiny test harness; window.TEST_RESULTS for automation
-tests/*.test.js     core / render / jacquard / brocade / automaton tests (jacquard uses
+tests/*.test.js     core / render / jacquard / brocade / automaton / oeis tests (jacquard uses
                     synthetic gray arrays, so no canvas or image files are needed)
 .claude/launch.json local preview server config (machine-specific, see §8)
 ```
@@ -522,6 +551,13 @@ Outstanding / ideas (not started):
     (Lucas); edges wrap / off / live; symmetric starts are palindromes and seeded starts
     reproducible; every detected repeat really repeats (five rules); each cell becomes
     block × block threads.
+19. OEIS (`tests/oeis.test.js`, no network): A-number normalisation and URL; BigInt terms,
+    junk errors, dropped signs; A001317 as written is Pascal's triangle mod 2 cell by cell;
+    mirrored and centred layouts (A038183 centred is the rule 90 triangle); 0 is a blank pick;
+    truncation keeps the lowest bits; the JSON answer is read. Recurrences: each suggestion's
+    rule rebuilds its first 16 OEIS terms from one or two and matches all given terms;
+    precedence, power, floor division, mod, `a(n/2)`; errors (bad syntax, unknown words, too
+    few first terms) are reported, mismatches found, runaway growth stopped; the offset sets n.
 
 ## 7. Known bugs, limitations, open questions
 

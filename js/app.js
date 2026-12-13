@@ -13,6 +13,10 @@
   var STYLE_CODE = { flat: 'f', woven: 'w', silk: 's' };
   // The unit window is always the flat drawdown; the repeat is woven or silk.
   function repeatStyleOr(v, dflt) { return v === 'woven' || v === 'silk' ? v : dflt; }
+  // Repeat cell size (px) each style starts with: silk is finely set, so its threads start small.
+  var STYLE_REPEAT_CELL = { woven: 12, silk: 2 };
+  // Largest repeat cell (slider max) for each style: silk is fine thread, 1–5 px.
+  var STYLE_REPEAT_MAX = { woven: 40, silk: 5 };
 
   var Core = window.WeaveCore, Render = window.WeaveRender, Brocade = window.WeaveBrocade;
 
@@ -104,7 +108,7 @@
    'weftGradient', 'weftGradOptions', 'weftGradLength', 'weftGradMirror', 'unitCell', 'repeatCell', 'repeatFit', 'repeatCellValue', 'nx', 'ny', 'repeatMode', 'sizeLabel', 'showBorders', 'showGrid',
    'floatLimit', 'showFloats', 'bindFloats', 'undoBind', 'floatStatus',
    'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit',
-   'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue',
+   'unitCellShown', 'repeatCellShown', 'coverShown', 'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue',
    'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd', 'undoEdit', 'redoEdit',
    'repeatStyle', 'cover', 'palette',
    'saveJson', 'loadJson', 'copyLink', 'unitView', 'analysis', 'repeatView', 'repeatInfo',
@@ -203,6 +207,15 @@
   // --------------------------------------------------------------- render
 
   function render() {
+    // The repeat cell slider's range follows the style.
+    var cellMax = STYLE_REPEAT_MAX[state.repeatStyle] || 40;
+    if (+el.repeatCell.max !== cellMax) el.repeatCell.max = cellMax;
+    if (state.repeatCell > cellMax) state.repeatCell = cellMax;
+    if (+el.repeatCell.value !== state.repeatCell) el.repeatCell.value = state.repeatCell;
+    // Sliders show their value as they move.
+    el.unitCellShown.textContent = state.unitCell + ' px';
+    el.repeatCellShown.textContent = state.repeatCell + ' px';
+    el.coverShown.textContent = state.cover + ' %';
     var opts = encodingOpts();
     var built = Core.buildMatrix(state.values, opts);
     current.matrix = built.matrix;
@@ -735,7 +748,13 @@
     }
     state.showBorders = el.showBorders.checked;
     state.showGrid = el.showGrid.checked;
-    state.repeatStyle = repeatStyleOr(el.repeatStyle.value, 'woven');
+    var newStyle = repeatStyleOr(el.repeatStyle.value, 'woven');
+    if (newStyle !== state.repeatStyle) {
+      // A new style starts at its own default cell size; the slider still moves it.
+      state.repeatCell = STYLE_REPEAT_CELL[newStyle];
+      el.repeatCell.value = state.repeatCell;
+    }
+    state.repeatStyle = newStyle;
     state.cover = clampInt(el.cover.value, 50, 100);
     state.floatLimit = clampInt(el.floatLimit.value, 3, 64);
     state.showFloats = el.showFloats.checked;
@@ -1329,6 +1348,7 @@
       lookFrom(o.view || {}, state.brocade.view);
       if (o.style) {
         state.repeatStyle = repeatStyleOr(o.style.repeat, state.repeatStyle);
+        state.repeatCell = STYLE_REPEAT_CELL[state.repeatStyle];
         if (o.style.yarnWidth) state.cover = clampInt(o.style.yarnWidth, 50, 100);
       }
     }
@@ -1436,6 +1456,7 @@
     var st = /^([fws])([fws])(\d+)$/.exec(q.get('st') || '');
     if (st) {
       state.repeatStyle = repeatStyleOr(STYLES[st[2]], 'woven');
+      state.repeatCell = STYLE_REPEAT_CELL[state.repeatStyle];
       state.cover = clampInt(st[3], 50, 100);
     }
     state.floatLimit = q.has('fl') ? clampInt(q.get('fl'), 3, 64) : 6;
@@ -1571,7 +1592,7 @@
       state.repeatMode = 'threads';
       state.ends = Math.min(MAX_THREADS, w * 2);
       state.picks = Math.min(MAX_THREADS, h * 2);
-      state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+      state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, STYLE_REPEAT_CELL[state.repeatStyle]);
       state.unitCell = clampInt(Math.floor(720 / w), 6, 24);
       writeSettingsToControls();
       render();
@@ -1588,7 +1609,7 @@
     state.repeatMode = 'threads';
     state.ends = Math.min(MAX_THREADS, w * 2);
     state.picks = Math.min(MAX_THREADS, h * 2);
-    state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+    state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, STYLE_REPEAT_CELL[state.repeatStyle]);
     parseMessages = { errors: [], warnings: [] };
     writeSettingsToControls();
     var raw = valuesFromMatrix(m);
@@ -1611,15 +1632,8 @@
    'caStatus'].forEach(function (id) { A[id] = control(id); });
   var caSeed = 1;
 
-  [A.caLive, A.caOff].forEach(function (sel, i) {
-    Jq.STRUCTURES.forEach(function (st) {
-      var o = document.createElement('option');
-      o.value = st.id;
-      o.textContent = st.name + ' — ' + Math.round(st.cover * 100) + '% warp';
-      sel.appendChild(o);
-    });
-    sel.value = i === 0 ? 'warp-satin5' : 'weft-sateen5';
-  });
+  fillStructureSelect(A.caLive, 'warp-satin5');
+  fillStructureSelect(A.caOff, 'weft-sateen5');
 
   function caRuleDescription(n) {
     var named = CA.RULES.filter(function (r) { return r.number === n; })[0];
@@ -1679,47 +1693,64 @@
     }
     drawCaPreview(rows);
     var cellsM = CA.toMatrix(rows, b);
-    var w = cellsM[0].length, h = cellsM.length;
     var note = cyc ? ' Repeats every ' + cyc.period + ' generation' + (cyc.period > 1 ? 's' : '') +
       (cyc.start ? ' after the first ' + cyc.start : '') + (trimmed ? '; weaving one repeat, so it tiles with no seam.' : '.')
       : ' No repeat within ' + gens + ' generations.';
     var all = cellsM.every(function (row) { return row.every(function (x) { return x === cellsM[0][0]; }); });
     if (all) note += ' Every cell is ' + (cellsM[0][0] ? 'live' : 'off') + ': try another rule or start.';
-    var size = w + ' ends × ' + h + ' picks';
+    var res = applyCells(cellsM, { target: target, live: A.caLive.value, off: A.caOff.value,
+      bind: A.caBind.checked, label: 'Cellular automaton: added' });
+    A.caStatus.textContent = res.size + '.' + note + res.note;
+  }
 
-    if (target === 'motif') {
-      state.brocade.motif = cellsM;
-      state.brocade.on = true;
-      brocadeErrors = [];
+  /**
+   * A 0/1 cell matrix (1 = live) becomes the design, as the cellular automaton and
+   * OEIS cards both use it. opts: { target: 'structures' | 'direct' | 'motif',
+   * live, off (structure ids for 'structures'), bind (add binding points), label }.
+   * Returns { size: "W ends × H picks", note } for the card's status line.
+   */
+  function applyCells(cellsM, opts) {
+    var w = cellsM[0].length, h = cellsM.length, size = w + ' ends × ' + h + ' picks';
+    var fitRepeat = function () {
       state.repeatMode = 'threads';
       state.ends = Math.min(MAX_THREADS, w * 2);
       state.picks = Math.min(MAX_THREADS, h * 2);
-      state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+      state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, STYLE_REPEAT_CELL[state.repeatStyle]);
+    };
+    if (opts.target === 'motif') {
+      state.brocade.motif = cellsM;
+      state.brocade.on = true;
+      brocadeErrors = [];
+      fitRepeat();
       writeSettingsToControls();
       render();
-      A.caStatus.textContent = 'Brocade motif ' + size + '.' + note;
-      return;
+      return { size: 'Brocade motif ' + size, note: '' };
     }
-    var m = target === 'structures'
+    var m = opts.target === 'structures'
       ? Jq.structureMap(Uint8Array.from([].concat.apply([], cellsM).map(function (x) { return x ? 0 : 1; })), w, h,
-          [A.caLive.value, A.caOff.value])
+          [opts.live, opts.off])
       : cellsM;
     state.autoWidth = false;
     state.width = w;
     state.unitCell = clampInt(Math.floor(720 / w), 6, 24);
-    state.repeatMode = 'threads';
-    state.ends = Math.min(MAX_THREADS, w * 2);
-    state.picks = Math.min(MAX_THREADS, h * 2);
-    state.repeatCell = clampInt(Math.floor(1000 / (w * 2)), 1, 12);
+    fitRepeat();
     parseMessages = { errors: [], warnings: [] };
     writeSettingsToControls();
     var raw = valuesFromMatrix(m);
     setValues(raw);
-    if (A.caBind.checked && Core.findLongFloats(current.matrix, state.floatLimit).length > 0) {
-      bindCurrent(raw, 'Cellular automaton: added');
-    }
-    A.caStatus.textContent = size + '.' + note +
-      (target === 'direct' ? ' Live cells lift the warp; large off or live areas float unless bound.' : '');
+    if (opts.bind && Core.findLongFloats(current.matrix, state.floatLimit).length > 0) bindCurrent(raw, opts.label);
+    return { size: size, note: opts.target === 'direct' ? ' Live cells lift the warp; large off or live areas float unless bound.' : '' };
+  }
+
+  /** Fill a structure <select> with the weave library. */
+  function fillStructureSelect(sel, value) {
+    Jq.STRUCTURES.forEach(function (st) {
+      var o = document.createElement('option');
+      o.value = st.id;
+      o.textContent = st.name + ' — ' + Math.round(st.cover * 100) + '% warp';
+      sel.appendChild(o);
+    });
+    sel.value = value;
   }
 
   A.caPreset.addEventListener('change', function () {
@@ -1732,6 +1763,141 @@
   ['caRule', 'caCells', 'caGens', 'caStart', 'caCode', 'caEdges', 'caTarget', 'caBlock', 'caLive', 'caOff',
    'caTrim', 'caBind'].forEach(function (id) { A[id].addEventListener('change', applyAutomaton); });
   caControls();
+
+  // ------------------------------------------------------------- OEIS sequences
+  // Each term of an integer sequence is one pick, written in binary (see js/oeis.js).
+  // Terms are fetched from oeis.org only when asked (Get), or typed/pasted.
+
+  var OE = window.WeaveOEIS;
+  var Q = {};
+  ['oeSuggest', 'oeId', 'oeGet', 'oeInfo', 'oeTerms', 'oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeTarget', 'oeBlock',
+   'oeStructs', 'oeLive', 'oeOff', 'oeBind', 'oePreview', 'oeApply', 'oeStatus'].forEach(function (id) { Q[id] = control(id); });
+  fillStructureSelect(Q.oeLive, 'warp-satin5');
+  fillStructureSelect(Q.oeOff, 'weft-sateen5');
+  OE.SUGGESTIONS.forEach(function (sg) {
+    var o = document.createElement('option');
+    o.value = sg.id;
+    o.textContent = sg.id + ' · ' + sg.name;
+    Q.oeSuggest.appendChild(o);
+  });
+
+  function oeControls() {
+    Q.oeStructs.hidden = Q.oeTarget.value !== 'structures';
+    Q.oeBind.parentNode.hidden = Q.oeTarget.value === 'motif';
+  }
+
+  function setOeInfo(id, name) {
+    Q.oeInfo.innerHTML = '';
+    if (!id) return;
+    var a = document.createElement('a');
+    a.href = 'https://oeis.org/' + id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = id;
+    Q.oeInfo.appendChild(a);
+    Q.oeInfo.appendChild(document.createTextNode(name ? ': ' + name : ''));
+  }
+
+  var oeRequest = 0;
+  function fetchSequence(idText) {
+    var id = OE.normalizeId(idText);
+    if (!id) { Q.oeStatus.textContent = 'Type an A-number such as A001317.'; return; }
+    Q.oeId.value = id;
+    var ticket = ++oeRequest;
+    Q.oeGet.disabled = true;
+    Q.oeStatus.textContent = 'Getting ' + id + ' from oeis.org…';
+    fetch(OE.searchUrl(id)).then(function (r) {
+      if (!r.ok) throw new Error('oeis.org answered ' + r.status);
+      return r.json();
+    }).then(function (json) {
+      if (ticket !== oeRequest) return;
+      var seq = OE.fromJSON(json);
+      if (!seq) { Q.oeStatus.textContent = 'oeis.org has no sequence ' + id + '.'; return; }
+      setOeInfo(seq.id, seq.name);
+      Q.oeTerms.value = seq.terms.split(',').join(', ');
+      var sg = OE.SUGGESTIONS.filter(function (x) { return x.id === seq.id; })[0];
+      if (sg) Q.oeLayout.value = sg.layout;
+      Q.oeRule.value = sg ? sg.rule : '';
+      Q.oeOffset.value = seq.offset;
+      Q.oeFrom.value = 1;
+      Q.oeCount.value = '';
+      applySequence();
+    }).catch(function (e) {
+      if (ticket !== oeRequest) return;
+      Q.oeStatus.textContent = 'Could not reach oeis.org (' + e.message + '). You can paste the terms instead.';
+    }).then(function () { if (ticket === oeRequest) Q.oeGet.disabled = false; });
+  }
+
+  function drawOePreview(rows) {
+    var h = rows.length, w = h ? rows[0].length : 0, cv = Q.oePreview;
+    if (!w) { cv.hidden = true; return; }
+    var scale = Math.max(1, Math.floor(240 / Math.max(w, h)));
+    cv.width = w; cv.height = h;
+    cv.style.width = (w * scale) + 'px';
+    cv.style.height = (h * scale) + 'px';
+    var ctx = cv.getContext('2d'), data = ctx.createImageData(w, h);
+    var structures = Q.oeTarget.value === 'structures';
+    var on = Render.hexToRgb(structures ? toneColor(Q.oeLive.value) : state.warpColors[0]);
+    var off = Render.hexToRgb(structures ? toneColor(Q.oeOff.value) : state.weftColors[0]);
+    for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+      var rgb = rows[r][c] ? on : off, i = (r * w + c) * 4;
+      data.data[i] = rgb[0]; data.data[i + 1] = rgb[1]; data.data[i + 2] = rgb[2]; data.data[i + 3] = 255;
+    }
+    ctx.putImageData(data, 0, 0);
+    cv.hidden = false;
+  }
+
+  function applySequence() {
+    oeControls();
+    var p = OE.parseTerms(Q.oeTerms.value);
+    if (p.errors.length) { Q.oeStatus.textContent = p.errors.join(' '); return; }
+    var target = Q.oeTarget.value;
+    var b = target === 'direct' ? 1 : clampInt(Q.oeBlock.value, 1, 16);
+    var maxCount = Math.max(1, Math.floor(MAX_PICKS / b));
+    var from = Math.max(1, parseInt(Q.oeFrom.value, 10) || 1);
+    var want = Q.oeCount.value ? clampInt(Q.oeCount.value, 1, maxCount) : 0;
+    // A recurrence calculates the terms still missing (and checks the given ones).
+    var ext = null, all = p.terms;
+    if (Q.oeRule.value.trim()) {
+      var need = want ? from - 1 + want : all.length;
+      ext = OE.extend(all, Q.oeRule.value, need, parseInt(Q.oeOffset.value, 10) || 0);
+      all = ext.terms;
+    }
+    from = Math.min(from, Math.max(1, all.length));
+    var terms = all.slice(from - 1, from - 1 + (want || maxCount));
+    if (!terms.length) {
+      Q.oeStatus.textContent = (ext && ext.error) || 'No terms: get a sequence or paste its terms.';
+      Q.oePreview.hidden = true;
+      return;
+    }
+    var t = OE.toRows(terms, Q.oeLayout.value, Math.floor(MAX_WIDTH / b));
+    drawOePreview(t.rows);
+    var res = applyCells(CA.toMatrix(t.rows, b), { target: target, live: Q.oeLive.value, off: Q.oeOff.value,
+      bind: Q.oeBind.checked, label: 'Sequence: added' });
+    var notes = [];
+    notes.push(terms.length + ' term' + (terms.length === 1 ? '' : 's') + ' (from term ' + from + '), ' + t.width + ' bits wide');
+    if (t.truncated) notes.push(t.truncated + ' term(s) longer than ' + t.width + ' bits keep only their lowest bits');
+    if (p.negatives) notes.push(p.negatives + ' negative term(s) used without their sign');
+    if (ext) {
+      if (ext.computed) notes.push(ext.computed + ' calculated with the recurrence');
+      if (ext.mismatch !== null) notes.push('the recurrence does not match the given term a(' + ext.mismatch + ')');
+      else if (ext.checked) notes.push('the recurrence matches all ' + ext.checked + ' given terms it can check');
+    }
+    Q.oeStatus.textContent = res.size + '. ' + notes.join('; ') + '.' + res.note + (ext && ext.error ? ' ' + ext.error : '');
+  }
+
+  Q.oeSuggest.addEventListener('change', function () {
+    if (Q.oeSuggest.value) fetchSequence(Q.oeSuggest.value);
+    Q.oeSuggest.value = '';
+  });
+  Q.oeGet.addEventListener('click', function () { fetchSequence(Q.oeId.value); });
+  Q.oeId.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fetchSequence(Q.oeId.value); } });
+  Q.oeApply.addEventListener('click', applySequence);
+  Q.oeTerms.addEventListener('change', function () { setOeInfo('', ''); applySequence(); });
+  ['oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeTarget', 'oeBlock', 'oeLive', 'oeOff', 'oeBind'].forEach(function (id) {
+    Q[id].addEventListener('change', applySequence);
+  });
+  oeControls();
 
   function useImage(source, name) {
     img.source = source;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213142111">
+  <link rel="stylesheet" href="css/style.css?v=20261213154758">
 </head>
 <body>
   <header class="topbar">
@@ -193,6 +193,81 @@
       </section>
 
       <section class="card">
+        <h2>OEIS sequence</h2>
+        <p class="hint">Each term of an integer sequence is one pick, written in binary: a 1 bit is a live cell. Terms come from the <a href="https://oeis.org" target="_blank" rel="noopener">OEIS</a> (only the A-number you ask for is sent there), or type or paste them.</p>
+        <div class="row">
+          <label for="oeSuggest">Try</label>
+          <select id="oeSuggest">
+            <option value="">— choose —</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="oeId">A-number</label>
+          <input type="text" id="oeId" spellcheck="false" placeholder="e.g. A001317" size="10">
+          <button type="button" id="oeGet">Get</button>
+        </div>
+        <div id="oeInfo" class="hint"></div>
+        <label for="oeTerms" class="hint">Terms</label>
+        <textarea id="oeTerms" rows="3" spellcheck="false" class="codes" placeholder="1, 3, 5, 15, 17, 51, …"></textarea>
+        <div class="row">
+          <label for="oeRule">a(n) =</label>
+          <input type="text" id="oeRule" spellcheck="false" class="codes oe-rule" placeholder="e.g. a(n-1) + a(n-2)"
+                 title="Recurrence for more terms: n, a(n-1), a(n/2)…, + − * / mod ^, << >>, and, or, xor. The terms above are the start.">
+        </div>
+        <div class="row">
+          <label for="oeOffset">first term is n =</label>
+          <input type="number" id="oeOffset" value="0" title="The index n of the first term (the OEIS offset)">
+        </div>
+        <p class="hint">With a recurrence, ask for more terms than you have (count) and the rest are calculated.</p>
+        <div class="row">
+          <label for="oeFrom">From term</label>
+          <input type="number" id="oeFrom" min="1" value="1">
+          <label for="oeCount">count</label>
+          <input type="number" id="oeCount" min="1" placeholder="all" title="How many terms to weave (empty = all you have; with a recurrence, more are calculated as needed)">
+        </div>
+        <div class="row">
+          <label for="oeLayout">Bits</label>
+          <select id="oeLayout">
+            <option value="numbers">as written, right-aligned</option>
+            <option value="centre">as written, centred</option>
+            <option value="mirror">mirrored: bit k lifts end k+1</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="oeTarget">Use for</label>
+          <select id="oeTarget">
+            <option value="direct">the pick codes directly (1 = warp up)</option>
+            <option value="structures">weave structures per bit (jacquard)</option>
+            <option value="motif">the brocade motif (1 = pattern)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="oeBlock">Cell size</label>
+          <input type="number" id="oeBlock" min="1" max="16" value="4"
+                 title="Threads per bit (weave structures and brocade motif)"> threads
+        </div>
+        <div id="oeStructs" class="ca-structs">
+          <div class="row">
+            <label for="oeLive">1</label>
+            <select id="oeLive"></select>
+          </div>
+          <div class="row">
+            <label for="oeOff">0</label>
+            <select id="oeOff"></select>
+          </div>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="oeBind" checked> keep floats within the float limit</label>
+        </div>
+        <canvas id="oePreview" class="img-preview" width="1" height="1" hidden
+                title="The terms in binary, term 1 at the top (pick 1)"></canvas>
+        <div class="row buttons">
+          <button type="button" id="oeApply">Make design</button>
+        </div>
+        <div id="oeStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
         <h2>Pattern weft (brocade)</h2>
         <label class="check"><input type="checkbox" id="brOn"> Add an extra pattern weft that floats over the ground to make a figure</label>
         <p class="hint">Brocade in the weaver's sense: the figure comes from a supplementary weft. Without it, your picks alone still make a jacquard figure (e.g. satin on satin = damask).</p>
@@ -245,73 +320,11 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2>File</h2>
-        <div class="row buttons">
-          <button type="button" id="saveJson">Save JSON</button>
-          <label class="button" for="loadJson">Load JSON</label>
-          <input type="file" id="loadJson" accept=".json,application/json" hidden>
-        </div>
-        <div class="row">
-          <button type="button" id="copyLink" title="The page URL always encodes the current design">Copy link</button>
-        </div>
-      </section>
-    </aside>
-
-    <main class="views">
-      <section class="card view unit-card">
-        <div class="view-head">
-          <h2>Unit</h2>
-          <span class="history" role="group" aria-label="Edit history">
-            <button type="button" id="undoEdit" disabled title="Undo the last click or drag edit (⌘Z / Ctrl+Z)"><span aria-hidden="true">↶</span> Undo</button>
-            <button type="button" id="redoEdit" disabled title="Redo (⇧⌘Z / Ctrl+Shift+Z or Ctrl+Y)"><span aria-hidden="true">↷</span> Redo</button>
-          </span>
-          <span class="hint">Click or drag on cells to edit.</span>
-          <button type="button" id="exportUnit">Export SVG</button>
-        </div>
-        <div id="unitView" class="canvas"></div>
-        <div id="analysis" class="analysis"></div>
-        <div class="row cell-control">
-          <label for="unitCell">Cell size</label>
-          <input type="range" id="unitCell" min="6" max="48" value="24" title="Size of each cell in the unit drawdown">
-        </div>
-        <div class="row float-control">
-          <label for="floatLimit">Float limit</label>
-          <input type="number" id="floatLimit" min="3" max="64" value="6"
-                 title="Longest allowed float: a thread may pass over or under at most this many crossing threads">
-          <label class="check"><input type="checkbox" id="showFloats" checked> outline longer floats</label>
-          <button type="button" id="bindFloats" title="Flip single cells so no float is longer than the limit">Add binding points</button>
-          <button type="button" id="undoBind" hidden>Undo</button>
-        </div>
-        <div id="floatStatus" class="hint" aria-live="polite"></div>
-        <div class="row overlay-control">
-          <label for="overlay">Overlay</label>
-          <select id="overlay">
-            <option value="none">none</option>
-            <option value="floats">float lengths (heat map)</option>
-            <option value="regions">weave regions</option>
-          </select>
-        </div>
-        <div id="overlayLegend" class="legend"></div>
-        <div class="inspector">
-          <div id="hoverInfo" class="hint" aria-live="polite"></div>
-          <div id="crossPick" class="cross"></div>
-          <div id="crossEnd" class="cross"></div>
-        </div>
-      </section>
-
-      <section class="card view">
-        <div class="view-head">
-          <h2>Repeat</h2>
-          <span id="repeatInfo" class="hint"></span>
-          <button type="button" id="exportRepeat">Export SVG</button>
-        </div>
-        <div id="repeatView" class="canvas"></div>
-      </section>
-
-      <div class="view-settings">
-        <section class="card">
-          <h2>Display</h2>
+      <section class="card display-card">
+        <h2>Display</h2>
+        <div class="view-settings">
+          <div class="settings-col">
+          <h3>Material</h3>
           <div class="row">
             <label for="repeatStyle">Repeat style</label>
             <select id="repeatStyle">
@@ -320,9 +333,25 @@
             </select>
           </div>
           <div class="row">
+            <label for="texture">Yarn texture</label>
+            <select id="texture">
+              <option value="none">smooth</option>
+              <option value="twist">twisted yarn</option>
+              <option value="strands">fine filaments</option>
+            </select>
+          </div>
+          <div class="row">
             <label for="cover">Vinyl strip width</label>
             <input type="range" id="cover" min="50" max="100" value="86" title="Width of each vinyl strip as a percentage of the thread spacing; the rest shows as a gap (Woven vinyl style only; silk is always densely set, the drawdown is flat)">
+            <span id="coverShown" class="hint">86 %</span>
           </div>
+          <div class="row">
+            <label for="weftSpacing">Pick spacing</label>
+            <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
+                   title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
+            <span id="weftSpacingValue" class="hint">100 %</span>
+          </div>
+          <h3>Colour</h3>
           <div class="row">
             <label for="palette">Palette</label>
             <select id="palette">
@@ -394,9 +423,13 @@
             <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
               <input type="checkbox" id="weftGradMirror"> there and back</label>
           </div>
+          </div>
+          <div class="settings-col">
+          <h3>Size</h3>
           <div class="row">
             <label for="repeatCell">Repeat cell</label>
             <input type="range" id="repeatCell" min="1" max="40" value="12">
+            <span id="repeatCellShown" class="hint">12 px</span>
           </div>
           <div class="row">
             <label class="check" title="When the piece is too wide for the window, use smaller cells (down to 1 px) so all of it fits; the slider sets the largest size">
@@ -419,9 +452,7 @@
             <label class="check"><input type="checkbox" id="showBorders"> unit borders</label>
             <label class="check"><input type="checkbox" id="showGrid"> grid</label>
           </div>
-        </section>
-        <section class="card">
-          <h2>Look</h2>
+            <h3>Look</h3>
           <div class="row">
             <label for="side">Side</label>
             <select id="side">
@@ -439,30 +470,83 @@
             <button type="button" id="spinLight" title="Turn the light once round the cloth">Turn the light</button>
           </div>
           <p class="hint">Light affects the silk style most and woven vinyl a little.</p>
-          <div class="row">
-            <label for="texture">Yarn texture</label>
-            <select id="texture">
-              <option value="none">smooth</option>
-              <option value="twist">twisted yarn</option>
-              <option value="strands">fine filaments</option>
-            </select>
           </div>
-          <div class="row">
-            <label for="weftSpacing">Pick spacing</label>
-            <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
-                   title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
-            <span id="weftSpacingValue" class="hint">100 %</span>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>File</h2>
+        <div class="row buttons">
+          <button type="button" id="saveJson">Save JSON</button>
+          <label class="button" for="loadJson">Load JSON</label>
+          <input type="file" id="loadJson" accept=".json,application/json" hidden>
+        </div>
+        <div class="row">
+          <button type="button" id="copyLink" title="The page URL always encodes the current design">Copy link</button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="views">
+      <section class="card view unit-card">
+        <div class="view-head">
+          <h2>Unit</h2>
+          <span class="history" role="group" aria-label="Edit history">
+            <button type="button" id="undoEdit" disabled title="Undo the last click or drag edit (⌘Z / Ctrl+Z)"><span aria-hidden="true">↶</span> Undo</button>
+            <button type="button" id="redoEdit" disabled title="Redo (⇧⌘Z / Ctrl+Shift+Z or Ctrl+Y)"><span aria-hidden="true">↷</span> Redo</button>
+          </span>
+          <span class="hint">Click or drag on cells to edit.</span>
+          <button type="button" id="exportUnit">Export SVG</button>
+        </div>
+        <div id="unitView" class="canvas"></div>
+        <div id="analysis" class="analysis"></div>
+        <div class="row cell-control">
+          <label for="unitCell">Cell size</label>
+          <input type="range" id="unitCell" min="6" max="48" value="24" title="Size of each cell in the unit drawdown">
+          <span id="unitCellShown" class="hint">24 px</span>
+        </div>
+        <div class="row float-control">
+          <label for="floatLimit">Float limit</label>
+          <input type="number" id="floatLimit" min="3" max="64" value="6"
+                 title="Longest allowed float: a thread may pass over or under at most this many crossing threads">
+          <label class="check"><input type="checkbox" id="showFloats" checked> outline longer floats</label>
+          <button type="button" id="bindFloats" title="Flip single cells so no float is longer than the limit">Add binding points</button>
+          <button type="button" id="undoBind" hidden>Undo</button>
+        </div>
+        <div id="floatStatus" class="hint" aria-live="polite"></div>
+        <div class="row overlay-control">
+          <label for="overlay">Overlay</label>
+          <select id="overlay">
+            <option value="none">none</option>
+            <option value="floats">float lengths (heat map)</option>
+            <option value="regions">weave regions</option>
+          </select>
+        </div>
+        <div id="overlayLegend" class="legend"></div>
+        <div class="inspector">
+          <div id="hoverInfo" class="hint" aria-live="polite"></div>
+          <div id="crossPick" class="cross"></div>
+          <div id="crossEnd" class="cross"></div>
+        </div>
+      </section>
+
+      <section class="card view">
+        <div class="view-head">
+          <h2>Repeat</h2>
+          <span id="repeatInfo" class="hint"></span>
+          <button type="button" id="exportRepeat">Export SVG</button>
+        </div>
+        <div id="repeatView" class="canvas"></div>
+      </section>
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213142111"></script>
-  <script src="js/render.js?v=20261213142111"></script>
-  <script src="js/jacquard.js?v=20261213142111"></script>
-  <script src="js/brocade.js?v=20261213142111"></script>
-  <script src="js/automaton.js?v=20261213142111"></script>
-  <script src="js/app.js?v=20261213142111"></script>
+  <script src="js/core.js?v=20261213154758"></script>
+  <script src="js/render.js?v=20261213154758"></script>
+  <script src="js/jacquard.js?v=20261213154758"></script>
+  <script src="js/brocade.js?v=20261213154758"></script>
+  <script src="js/automaton.js?v=20261213154758"></script>
+  <script src="js/oeis.js?v=20261213154758"></script>
+  <script src="js/app.js?v=20261213154758"></script>
 </body>
 </html>

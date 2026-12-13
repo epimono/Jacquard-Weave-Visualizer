@@ -337,11 +337,21 @@
     var cell = fittedRepeatCell();
     if (cell !== current.repeatOpts.cell) { current.repeatOpts.cell = cell; drawViews(); }
   }
-  var resizeTimer = null;
-  window.addEventListener('resize', function () {
+  // Watch the repeat window's own width, so anything that changes it refits: the
+  // window, the controls column being hidden or shown, a scrollbar coming and going.
+  var resizeTimer = null, lastRepeatWidth = 0;
+  function scheduleRefit() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(refitRepeat, 120);
-  });
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var w = el.repeatView.clientWidth;
+      if (w !== lastRepeatWidth) { lastRepeatWidth = w; scheduleRefit(); }
+    }).observe(el.repeatView);
+  } else {
+    window.addEventListener('resize', scheduleRefit);
+  }
 
   // ------------------------------------------------------- minimise the controls
   // The left column folds to a narrow strip; the choice is remembered on this computer.
@@ -359,6 +369,9 @@
       try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) { /* storage off: not remembered */ }
     }
     refitRepeat();
+    // Some browsers (Safari) settle the new column width only after a frame or two: refit again then.
+    requestAnimationFrame(function () { requestAnimationFrame(refitRepeat); });
+    setTimeout(refitRepeat, 250);
   }
   if (sidebarToggle) {
     sidebarToggle.addEventListener('click', function () {

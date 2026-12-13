@@ -26,12 +26,14 @@
     { id: 'A001333', name: 'Pell–Lucas numbers', layout: 'numbers', rule: '2*a(n-1) + a(n-2)' },
     { id: 'A000695', name: 'Moser–de Bruijn sequence', layout: 'numbers', rule: '4*a(n/2) + n mod 2' },
     { id: 'A001196', name: 'Double-bitters', layout: 'numbers', rule: '4*a(n/2) + 3*(n mod 2)' },
-    { id: 'A000225', name: '2ⁿ − 1', layout: 'numbers', rule: '2*a(n-1) + 1' }
+    { id: 'A000225', name: '2ⁿ − 1', layout: 'numbers', rule: '2*a(n-1) + 1' },
+    { id: 'A000040', name: 'Prime numbers', layout: 'numbers', rule: 'nextprime(a(n-1))' }
   ];
 
   // --------------------------------------------------------- recurrences
   // A small expression language, parsed here (never run as code), on BigInt:
-  //   numbers, n, a(<expr>) (an earlier term), ( ), unary −,
+  //   numbers, n, a(<expr>) (an earlier term), nextprime(<expr>) (the least prime
+  //   above it), isprime(<expr>) (1 or 0), ( ), unary −,
   //   ^ or ** (power), * / (whole-number division, rounding down) mod or %,
   //   + −, << >>, and (&), xor, or (|) — loosest last.
   // An optional "a(n) =" at the start is ignored.
@@ -74,6 +76,7 @@
       if (/^\d+$/.test(tk)) return { num: BigInt(tk) };
       if (tk === 'n') return { n: true };
       if (tk === 'a') { take('('); var e = expr(); take(')'); return { a: e }; }
+      if (FUNCS[tk]) { take('('); var fx = expr(); take(')'); return { fn: tk, l: fx }; }
       if (tk === '(') { var x = expr(); take(')'); return x; }
       throw new Error('unexpected "' + tk + '"');
     }
@@ -96,6 +99,41 @@
     } catch (e) { return { error: 'Recurrence: ' + e.message + '.' }; }
   }
 
+  // ----- primes (BigInt). Miller–Rabin with the first 13 prime bases: exact below
+  // 3.3 × 10^24, and a strong probable-prime test above that.
+  var BASES = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n, 41n];
+  function powMod(b, e, m) {
+    var r = 1n; b %= m;
+    while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; }
+    return r;
+  }
+  function isPrime(x) {
+    if (x < 2n) return false;
+    for (var i = 0; i < BASES.length; i++) { if (x === BASES[i]) return true; if (x % BASES[i] === 0n) return false; }
+    var d = x - 1n, s = 0;
+    while ((d & 1n) === 0n) { d >>= 1n; s++; }
+    for (var j = 0; j < BASES.length; j++) {
+      var y = powMod(BASES[j], d, x);
+      if (y === 1n || y === x - 1n) continue;
+      var composite = true;
+      for (var k = 1; k < s; k++) { y = y * y % x; if (y === x - 1n) { composite = false; break; } }
+      if (composite) return false;
+    }
+    return true;
+  }
+  function nextPrime(x) {
+    if (x < 2n) return 2n;
+    if ((x + 1n).toString(2).length > 4096) throw new Error('nextprime: number too large');
+    var c = x + 1n;
+    if (c > 2n && (c & 1n) === 0n) c++;
+    while (!isPrime(c)) c += c === 2n ? 1n : 2n;
+    return c;
+  }
+  var FUNCS = {
+    nextprime: nextPrime,
+    isprime: function (x) { return isPrime(x) ? 1n : 0n; }
+  };
+
   function floorDiv(x, y) { var q = x / y; return (x % y !== 0n && (x < 0n) !== (y < 0n)) ? q - 1n : q; }
 
   /** Evaluate an AST at n; term(i) gives a(i) or throws. */
@@ -103,6 +141,7 @@
     if (node.num !== undefined) return node.num;
     if (node.n) return n;
     if (node.a) return term(evaluate(node.a, n, term));
+    if (node.fn) return FUNCS[node.fn](evaluate(node.l, n, term));
     var l = evaluate(node.l, n, term);
     if (node.op === 'neg') return -l;
     var r = evaluate(node.r, n, term);
@@ -230,7 +269,7 @@
 
   var api = { SUGGESTIONS: SUGGESTIONS, normalizeId: normalizeId, searchUrl: searchUrl,
     parseTerms: parseTerms, toRows: toRows, fromJSON: fromJSON,
-    compile: compile, evaluate: evaluate, extend: extend };
+    compile: compile, evaluate: evaluate, extend: extend, isPrime: isPrime, nextPrime: nextPrime };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WeaveOEIS = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

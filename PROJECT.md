@@ -161,11 +161,13 @@ as A038183 rule 90); **mirrored** — LSB left, left-aligned, bit k lifts end k 
 send no CORS header so are not used). The cells then go through the same `applyCells` as the
 cellular automaton (pick codes / structures per bit / brocade motif, block × block threads).
 Suggestions (checked on oeis.org 2026-12-13): A001317, A038183, A110240, A038184, A118108,
-A118173, A006977, A000045, A001045, A001333, A000695, A001196, A000225.
+A118173, A006977, A000045, A001045, A001333, A000695, A001196, A000225, A000040 (primes, rule
+`nextprime(a(n-1))`).
 
 **Recurrences** (added 2026-12-13): the API gives only ~25–50 terms, so a recurrence
 `a(n) = …` calculates more. It is parsed by a small grammar (never `eval`), on BigInt: numbers,
-`n`, `a(<expr>)` (any earlier index), `( )`, unary −, `^`/`**` (power, right-assoc.),
+`n`, `a(<expr>)` (any earlier index), `nextprime(x)` (least prime > x) and `isprime(x)` (1/0;
+Miller–Rabin, first 13 prime bases: exact below 3.3·10²⁴), `( )`, unary −, `^`/`**` (power, right-assoc.),
 `* / mod %` (`/` rounds down, `mod` is ≥ 0), `+ −`, `<< >>`, `and &`, `xor`, `or |`
 (loosest last); a leading `a(n) =` is ignored. `n` of the first term is the OEIS offset (input
 "first term is n ="). Given terms are kept; each one the rule can compute from earlier ones is

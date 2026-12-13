@@ -64,7 +64,8 @@
     A001333: '1,1,3,7,17,41,99,239,577,1393,3363,8119,19601,47321,114243,275807',
     A000695: '0,1,4,5,16,17,20,21,64,65,68,69,80,81,84,85',
     A001196: '0,3,12,15,48,51,60,63,192,195,204,207,240,243,252,255',
-    A000225: '0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767'
+    A000225: '0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767',
+    A000040: '2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53'
   };
 
   test('oeis: every suggestion\'s recurrence reproduces its OEIS terms from the first one or two', function (a) {
@@ -110,6 +111,21 @@
     a.deepEqual(m.terms.map(String), ['1', '1', '2', '4', '6', '10'], 'given terms are kept');
     var big = O.extend([2n], 'a(n-1)^2', 30, 0);
     a.ok(/stopped/.test(big.error), 'runaway growth stops');
+  });
+
+  test('oeis: primes — isprime and nextprime, small and large', function (a) {
+    var small = [];
+    for (var i = 0n; i < 100n; i++) if (O.isPrime(i)) small.push(Number(i));
+    a.equal(small.length, 25);
+    a.equal(small.join(','), '2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97');
+    a.equal(O.isPrime(3215031751n), false, 'strong pseudoprime to bases 2, 3, 5, 7');
+    a.equal(O.isPrime(2n ** 61n - 1n), true, 'Mersenne prime M61');
+    a.equal(O.nextPrime(0n), 2n); a.equal(O.nextPrime(2n), 3n); a.equal(O.nextPrime(89n), 97n);
+    a.equal(O.nextPrime(1000000000000n), 1000000000039n);
+    var c = O.compile('isprime(n) * n');
+    a.equal(O.evaluate(c.ast, 7n, null), 7n); a.equal(O.evaluate(c.ast, 9n, null), 0n);
+    var e = O.extend([2n], 'nextprime(a(n-1))', 1000, 1);
+    a.equal(e.terms.length, 1000); a.equal(e.terms[999], 7919n, 'the 1000th prime');
   });
 
   test('oeis: the offset sets n for the first term', function (a) {

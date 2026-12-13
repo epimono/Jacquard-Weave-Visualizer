@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261212164409">
+  <link rel="stylesheet" href="css/style.css?v=20261213122824">
 </head>
 <body>
   <header class="topbar">
@@ -57,18 +57,9 @@
       <section class="card">
         <h2>Display</h2>
         <div class="row">
-          <label for="unitStyle">Unit style</label>
-          <select id="unitStyle">
-            <option value="flat">Drawdown</option>
-            <option value="woven">Woven vinyl</option>
-            <option value="silk">Silk</option>
-          </select>
-        </div>
-        <div class="row">
           <label for="repeatStyle">Repeat style</label>
           <select id="repeatStyle">
             <option value="woven">Woven vinyl</option>
-            <option value="flat">Drawdown</option>
             <option value="silk">Silk</option>
           </select>
         </div>
@@ -116,10 +107,6 @@
           <label for="weftOrder">Weft order</label>
           <input type="text" id="weftOrder" spellcheck="false" placeholder="e.g. 2A B 2A C"
                  title="Letters name the weft colours; a number repeats the next letter. The order repeats over the picks.">
-        </div>
-        <div class="row">
-          <label for="unitCell">Unit cell</label>
-          <input type="range" id="unitCell" min="6" max="48" value="24">
         </div>
         <div class="row">
           <label for="repeatCell">Repeat cell</label>
@@ -316,6 +303,10 @@
         </div>
         <div id="unitView" class="canvas"></div>
         <div id="analysis" class="analysis"></div>
+        <div class="row cell-control">
+          <label for="unitCell">Cell size</label>
+          <input type="range" id="unitCell" min="6" max="48" value="24" title="Size of each cell in the unit drawdown">
+        </div>
         <div class="row float-control">
           <label for="floatLimit">Float limit</label>
           <input type="number" id="floatLimit" min="3" max="64" value="6"
@@ -352,10 +343,10 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261212164409"></script>
-  <script src="js/render.js?v=20261212164409"></script>
-  <script src="js/jacquard.js?v=20261212164409"></script>
-  <script src="js/brocade.js?v=20261212164409"></script>
-  <script src="js/app.js?v=20261212164409"></script>
+  <script src="js/core.js?v=20261213122824"></script>
+  <script src="js/render.js?v=20261213122824"></script>
+  <script src="js/jacquard.js?v=20261213122824"></script>
+  <script src="js/brocade.js?v=20261213122824"></script>
+  <script src="js/app.js?v=20261213122824"></script>
 </body>
 </html>

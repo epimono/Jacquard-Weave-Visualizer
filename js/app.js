@@ -11,7 +11,8 @@
 
   var STYLES = { f: 'flat', w: 'woven', s: 'silk' };
   var STYLE_CODE = { flat: 'f', woven: 'w', silk: 's' };
-  function styleOr(v, dflt) { return STYLE_CODE[v] ? v : dflt; }
+  // The unit window is always the flat drawdown; the repeat is woven or silk.
+  function repeatStyleOr(v, dflt) { return v === 'woven' || v === 'silk' ? v : dflt; }
 
   var Core = window.WeaveCore, Render = window.WeaveRender, Brocade = window.WeaveBrocade;
 
@@ -98,7 +99,7 @@
    'brOn', 'brOptions', 'brMotif', 'brPreset', 'brMode', 'brRatio', 'brTie', 'brStep', 'brColor', 'brEdit',
    'side', 'light', 'lightValue', 'spinLight', 'texture', 'weftSpacing', 'weftSpacingValue',
    'overlay', 'overlayLegend', 'hoverInfo', 'crossPick', 'crossEnd', 'undoEdit', 'redoEdit',
-   'unitStyle', 'repeatStyle', 'cover', 'palette',
+   'repeatStyle', 'cover', 'palette',
    'saveJson', 'loadJson', 'copyLink', 'unitView', 'analysis', 'repeatView', 'repeatInfo',
    'exportUnit', 'exportRepeat'].forEach(function (id) { el[id] = control(id); });
 
@@ -645,8 +646,7 @@
     }
     state.showBorders = el.showBorders.checked;
     state.showGrid = el.showGrid.checked;
-    state.unitStyle = styleOr(el.unitStyle.value, 'flat');
-    state.repeatStyle = styleOr(el.repeatStyle.value, 'woven');
+    state.repeatStyle = repeatStyleOr(el.repeatStyle.value, 'woven');
     state.cover = clampInt(el.cover.value, 50, 100);
     state.floatLimit = clampInt(el.floatLimit.value, 3, 64);
     state.showFloats = el.showFloats.checked;
@@ -667,7 +667,6 @@
     writeRepeatSize();
     el.showBorders.checked = state.showBorders;
     el.showGrid.checked = state.showGrid;
-    el.unitStyle.value = state.unitStyle;
     el.repeatStyle.value = state.repeatStyle;
     el.cover.value = state.cover;
     el.floatLimit.value = state.floatLimit;
@@ -1068,7 +1067,7 @@
   });
 
   ['width', 'autoWidth', 'oneMeans', 'warpOrder', 'weftOrder', 'unitCell', 'repeatCell', 'repeatFit',
-   'nx', 'ny', 'repeatMode', 'showBorders', 'showGrid', 'unitStyle', 'repeatStyle', 'cover',
+   'nx', 'ny', 'repeatMode', 'showBorders', 'showGrid', 'repeatStyle', 'cover',
    'floatLimit', 'showFloats'].forEach(function (id) {
     el[id].addEventListener('input', readSettings);
     el[id].addEventListener('change', readSettings);
@@ -1214,8 +1213,7 @@
       state.brocade = brocadeFrom(o.brocade);
       lookFrom(o.view || {}, state.brocade.view);
       if (o.style) {
-        state.unitStyle = styleOr(o.style.unit, state.unitStyle);
-        state.repeatStyle = styleOr(o.style.repeat, state.repeatStyle);
+        state.repeatStyle = repeatStyleOr(o.style.repeat, state.repeatStyle);
         if (o.style.yarnWidth) state.cover = clampInt(o.style.yarnWidth, 50, 100);
       }
     }
@@ -1313,8 +1311,7 @@
     if (tt) { state.ends = clampInt(tt[1], 1, MAX_THREADS); state.picks = clampInt(tt[2], 1, MAX_THREADS); state.repeatMode = 'threads'; }
     var st = /^([fws])([fws])(\d+)$/.exec(q.get('st') || '');
     if (st) {
-      state.unitStyle = STYLES[st[1]];
-      state.repeatStyle = STYLES[st[2]];
+      state.repeatStyle = repeatStyleOr(STYLES[st[2]], 'woven');
       state.cover = clampInt(st[3], 50, 100);
     }
     state.floatLimit = q.has('fl') ? clampInt(q.get('fl'), 3, 64) : 6;

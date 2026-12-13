@@ -128,7 +128,7 @@ input[type=text] { font: inherit; font-size: 0.9rem; border: 1px solid var(--lin
 textarea.codes { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.05em; white-space: pre; overflow-x: auto; }
 .analysis dl + .structure, .analysis .msg + .structure { margin-top: 12px; }
 
-.overlay-control { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.cell-control, .overlay-control { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 0.8rem; }
 .legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213135728">
+  <link rel="stylesheet" href="css/style.css?v=20261213135918">
 </head>
 <body>
   <header class="topbar">
@@ -199,152 +199,6 @@
       </section>
 
       <section class="card">
-        <h2>Display</h2>
-        <div class="row">
-          <label for="repeatStyle">Repeat style</label>
-          <select id="repeatStyle">
-            <option value="woven">Woven vinyl</option>
-            <option value="silk">Silk</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="cover">Vinyl strip width</label>
-          <input type="range" id="cover" min="50" max="100" value="86" title="Width of each vinyl strip as a percentage of the thread spacing; the rest shows as a gap (Woven vinyl style only; silk is always densely set, the drawdown is flat)">
-        </div>
-        <div class="row">
-          <label for="palette">Palette</label>
-          <select id="palette">
-            <option value="">— choose —</option>
-            <option value="#1f2a44|#efe4cc|A">Navy / cream</option>
-            <option value="#1c2847|#3a4d78|A">Tonal navy</option>
-            <option value="#1b1b1d|#a9adb3|A">Black / silver</option>
-            <option value="#cbbfa8|#8c7f6a|A">Natural / taupe</option>
-            <option value="#2f4a3a|#c8b27a|A">Forest / gold</option>
-            <option value="#1c2847|#3a4d78,#26365c,#5a6c94|2A B 2A C">Tonal navy, 3 wefts</option>
-            <option value="#1b1b1d|#a9adb3,#5d6167|A B">Silver / graphite fil-à-fil</option>
-            <option value="#cbbfa8|#8c7f6a,#b3a68c,#6e6352|A B A C">Natural heather</option>
-            <option value="#20242b|#d9d2c3,#b8443a,#d9d2c3,#2c5d8a|6A 2B 6C 2D">Cream with red/blue stripes</option>
-            <option value="#1f2a44,#efe4cc|#1f2a44,#efe4cc|4A 4B|4A 4B">Gingham check (warp + weft)</option>
-            <option value="#1b1b1d,#efe4cc|#1b1b1d,#efe4cc|4A 4B|4A 4B">Houndstooth colours (use 2/2 twill)</option>
-            <option value="#1c2847,#d9d2c3|#1c2847|A|7A B">Navy pinstripe</option>
-            <option value="#2f4a3a,#c8b27a,#8a2f2a|#2f4a3a,#c8b27a,#8a2f2a|6A 2B 6A 1C|6A 2B 6A 1C">Tartan-style plaid</option>
-          </select>
-        </div>
-        <div class="row">
-          <span class="label">Warp colours</span>
-          <span id="warpColors" class="swatches"></span>
-          <button type="button" id="addWarpColor" title="Add a warp colour">+</button>
-          <button type="button" id="removeWarpColor" title="Remove the last warp colour">−</button>
-        </div>
-        <div class="row">
-          <label for="warpOrder">Warp order</label>
-          <input type="text" id="warpOrder" spellcheck="false" placeholder="e.g. 4A 4B"
-                 title="Letters name the warp colours; a number repeats the next letter. The order repeats across the ends, left to right.">
-        </div>
-        <div class="row">
-          <label for="warpGradient">Warp gradient</label>
-          <select id="warpGradient" title="Fade through the warp colours A → B → … in order, instead of using the warp order">
-            <option value="none">none</option>
-            <option value="mix">thread mix (weavable)</option>
-            <option value="smooth">smooth blend</option>
-          </select>
-        </div>
-        <div class="row" id="warpGradOptions" hidden>
-          <label for="warpGradLength">over</label>
-          <input type="number" id="warpGradLength" min="2" max="1024" value="48"
-                 title="How many ends the fade from the first colour to the last takes"> ends
-          <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
-            <input type="checkbox" id="warpGradMirror"> there and back</label>
-        </div>
-        <div class="row">
-          <span class="label">Weft colours</span>
-          <span id="weftColors" class="swatches"></span>
-          <button type="button" id="addWeftColor" title="Add a weft colour">+</button>
-          <button type="button" id="removeWeftColor" title="Remove the last weft colour">−</button>
-        </div>
-        <div class="row">
-          <label for="weftOrder">Weft order</label>
-          <input type="text" id="weftOrder" spellcheck="false" placeholder="e.g. 2A B 2A C"
-                 title="Letters name the weft colours; a number repeats the next letter. The order repeats over the picks.">
-        </div>
-        <div class="row">
-          <label for="weftGradient">Weft gradient</label>
-          <select id="weftGradient" title="Fade through the weft colours A → B → … in order, instead of using the weft order">
-            <option value="none">none</option>
-            <option value="mix">thread mix (weavable)</option>
-            <option value="smooth">smooth blend</option>
-          </select>
-        </div>
-        <div class="row" id="weftGradOptions" hidden>
-          <label for="weftGradLength">over</label>
-          <input type="number" id="weftGradLength" min="2" max="1024" value="48"
-                 title="How many picks the fade from the first colour to the last takes"> picks
-          <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
-            <input type="checkbox" id="weftGradMirror"> there and back</label>
-        </div>
-        <div class="row">
-          <label for="repeatCell">Repeat cell</label>
-          <input type="range" id="repeatCell" min="1" max="40" value="12">
-        </div>
-        <div class="row">
-          <label class="check" title="When the piece is too wide for the window, use smaller cells (down to 1 px) so all of it fits; the slider sets the largest size">
-            <input type="checkbox" id="repeatFit" checked> shrink to fit the width</label>
-          <span id="repeatCellValue" class="hint"></span>
-        </div>
-        <div class="row">
-          <label for="repeatMode">Repeat size</label>
-          <select id="repeatMode">
-            <option value="threads">in threads (ends × picks)</option>
-            <option value="units">in weave units</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="nx" id="sizeLabel">Ends × picks</label>
-          <input type="number" id="nx" min="1" value="48"> ×
-          <input type="number" id="ny" min="1" value="48">
-        </div>
-        <div class="row">
-          <label class="check"><input type="checkbox" id="showBorders"> unit borders</label>
-          <label class="check"><input type="checkbox" id="showGrid"> grid</label>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Look</h2>
-        <div class="row">
-          <label for="side">Side</label>
-          <select id="side">
-            <option value="face">face</option>
-            <option value="back">back (cloth turned over)</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="light">Light from</label>
-          <input type="range" id="light" min="0" max="359" value="45"
-                 title="Direction the light comes from. Silk floats lying across the light shine; those along it go dark, so a damask figure flips.">
-        </div>
-        <div class="row">
-          <span id="lightValue" class="hint"></span>
-          <button type="button" id="spinLight" title="Turn the light once round the cloth">Turn the light</button>
-        </div>
-        <p class="hint">Light affects the silk style most and woven vinyl a little.</p>
-        <div class="row">
-          <label for="texture">Yarn texture</label>
-          <select id="texture">
-            <option value="none">smooth</option>
-            <option value="twist">twisted yarn</option>
-            <option value="strands">fine filaments</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="weftSpacing">Pick spacing</label>
-          <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
-                 title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
-          <span id="weftSpacingValue" class="hint">100 %</span>
-        </div>
-      </section>
-
-      <section class="card">
         <h2>Pattern weft (brocade)</h2>
         <label class="check"><input type="checkbox" id="brOn"> Add an extra pattern weft that floats over the ground to make a figure</label>
         <p class="hint">Brocade in the weaver's sense: the figure comes from a supplementary weft. Without it, your picks alone still make a jacquard figure (e.g. satin on satin = damask).</p>
@@ -460,14 +314,161 @@
         </div>
         <div id="repeatView" class="canvas"></div>
       </section>
+
+      <div class="view-settings">
+        <section class="card">
+          <h2>Display</h2>
+          <div class="row">
+            <label for="repeatStyle">Repeat style</label>
+            <select id="repeatStyle">
+              <option value="woven">Woven vinyl</option>
+              <option value="silk">Silk</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="cover">Vinyl strip width</label>
+            <input type="range" id="cover" min="50" max="100" value="86" title="Width of each vinyl strip as a percentage of the thread spacing; the rest shows as a gap (Woven vinyl style only; silk is always densely set, the drawdown is flat)">
+          </div>
+          <div class="row">
+            <label for="palette">Palette</label>
+            <select id="palette">
+              <option value="">— choose —</option>
+              <option value="#1f2a44|#efe4cc|A">Navy / cream</option>
+              <option value="#1c2847|#3a4d78|A">Tonal navy</option>
+              <option value="#1b1b1d|#a9adb3|A">Black / silver</option>
+              <option value="#cbbfa8|#8c7f6a|A">Natural / taupe</option>
+              <option value="#2f4a3a|#c8b27a|A">Forest / gold</option>
+              <option value="#1c2847|#3a4d78,#26365c,#5a6c94|2A B 2A C">Tonal navy, 3 wefts</option>
+              <option value="#1b1b1d|#a9adb3,#5d6167|A B">Silver / graphite fil-à-fil</option>
+              <option value="#cbbfa8|#8c7f6a,#b3a68c,#6e6352|A B A C">Natural heather</option>
+              <option value="#20242b|#d9d2c3,#b8443a,#d9d2c3,#2c5d8a|6A 2B 6C 2D">Cream with red/blue stripes</option>
+              <option value="#1f2a44,#efe4cc|#1f2a44,#efe4cc|4A 4B|4A 4B">Gingham check (warp + weft)</option>
+              <option value="#1b1b1d,#efe4cc|#1b1b1d,#efe4cc|4A 4B|4A 4B">Houndstooth colours (use 2/2 twill)</option>
+              <option value="#1c2847,#d9d2c3|#1c2847|A|7A B">Navy pinstripe</option>
+              <option value="#2f4a3a,#c8b27a,#8a2f2a|#2f4a3a,#c8b27a,#8a2f2a|6A 2B 6A 1C|6A 2B 6A 1C">Tartan-style plaid</option>
+            </select>
+          </div>
+          <div class="row">
+            <span class="label">Warp colours</span>
+            <span id="warpColors" class="swatches"></span>
+            <button type="button" id="addWarpColor" title="Add a warp colour">+</button>
+            <button type="button" id="removeWarpColor" title="Remove the last warp colour">−</button>
+          </div>
+          <div class="row">
+            <label for="warpOrder">Warp order</label>
+            <input type="text" id="warpOrder" spellcheck="false" placeholder="e.g. 4A 4B"
+                   title="Letters name the warp colours; a number repeats the next letter. The order repeats across the ends, left to right.">
+          </div>
+          <div class="row">
+            <label for="warpGradient">Warp gradient</label>
+            <select id="warpGradient" title="Fade through the warp colours A → B → … in order, instead of using the warp order">
+              <option value="none">none</option>
+              <option value="mix">thread mix (weavable)</option>
+              <option value="smooth">smooth blend</option>
+            </select>
+          </div>
+          <div class="row" id="warpGradOptions" hidden>
+            <label for="warpGradLength">over</label>
+            <input type="number" id="warpGradLength" min="2" max="1024" value="48"
+                   title="How many ends the fade from the first colour to the last takes"> ends
+            <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
+              <input type="checkbox" id="warpGradMirror"> there and back</label>
+          </div>
+          <div class="row">
+            <span class="label">Weft colours</span>
+            <span id="weftColors" class="swatches"></span>
+            <button type="button" id="addWeftColor" title="Add a weft colour">+</button>
+            <button type="button" id="removeWeftColor" title="Remove the last weft colour">−</button>
+          </div>
+          <div class="row">
+            <label for="weftOrder">Weft order</label>
+            <input type="text" id="weftOrder" spellcheck="false" placeholder="e.g. 2A B 2A C"
+                   title="Letters name the weft colours; a number repeats the next letter. The order repeats over the picks.">
+          </div>
+          <div class="row">
+            <label for="weftGradient">Weft gradient</label>
+            <select id="weftGradient" title="Fade through the weft colours A → B → … in order, instead of using the weft order">
+              <option value="none">none</option>
+              <option value="mix">thread mix (weavable)</option>
+              <option value="smooth">smooth blend</option>
+            </select>
+          </div>
+          <div class="row" id="weftGradOptions" hidden>
+            <label for="weftGradLength">over</label>
+            <input type="number" id="weftGradLength" min="2" max="1024" value="48"
+                   title="How many picks the fade from the first colour to the last takes"> picks
+            <label class="check" title="Fade back to the first colour again, so the gradient repeats with no hard edge">
+              <input type="checkbox" id="weftGradMirror"> there and back</label>
+          </div>
+          <div class="row">
+            <label for="repeatCell">Repeat cell</label>
+            <input type="range" id="repeatCell" min="1" max="40" value="12">
+          </div>
+          <div class="row">
+            <label class="check" title="When the piece is too wide for the window, use smaller cells (down to 1 px) so all of it fits; the slider sets the largest size">
+              <input type="checkbox" id="repeatFit" checked> shrink to fit the width</label>
+            <span id="repeatCellValue" class="hint"></span>
+          </div>
+          <div class="row">
+            <label for="repeatMode">Repeat size</label>
+            <select id="repeatMode">
+              <option value="threads">in threads (ends × picks)</option>
+              <option value="units">in weave units</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="nx" id="sizeLabel">Ends × picks</label>
+            <input type="number" id="nx" min="1" value="48"> ×
+            <input type="number" id="ny" min="1" value="48">
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="showBorders"> unit borders</label>
+            <label class="check"><input type="checkbox" id="showGrid"> grid</label>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Look</h2>
+          <div class="row">
+            <label for="side">Side</label>
+            <select id="side">
+              <option value="face">face</option>
+              <option value="back">back (cloth turned over)</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="light">Light from</label>
+            <input type="range" id="light" min="0" max="359" value="45"
+                   title="Direction the light comes from. Silk floats lying across the light shine; those along it go dark, so a damask figure flips.">
+          </div>
+          <div class="row">
+            <span id="lightValue" class="hint"></span>
+            <button type="button" id="spinLight" title="Turn the light once round the cloth">Turn the light</button>
+          </div>
+          <p class="hint">Light affects the silk style most and woven vinyl a little.</p>
+          <div class="row">
+            <label for="texture">Yarn texture</label>
+            <select id="texture">
+              <option value="none">smooth</option>
+              <option value="twist">twisted yarn</option>
+              <option value="strands">fine filaments</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="weftSpacing">Pick spacing</label>
+            <input type="range" id="weftSpacing" min="50" max="200" step="5" value="100"
+                   title="Distance between picks as a percentage of the distance between ends (repeat window). Above 100 % the cloth has fewer picks than ends per cm.">
+            <span id="weftSpacingValue" class="hint">100 %</span>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213135728"></script>
-  <script src="js/render.js?v=20261213135728"></script>
-  <script src="js/jacquard.js?v=20261213135728"></script>
-  <script src="js/brocade.js?v=20261213135728"></script>
-  <script src="js/automaton.js?v=20261213135728"></script>
-  <script src="js/app.js?v=20261213135728"></script>
+  <script src="js/core.js?v=20261213135918"></script>
+  <script src="js/render.js?v=20261213135918"></script>
+  <script src="js/jacquard.js?v=20261213135918"></script>
+  <script src="js/brocade.js?v=20261213135918"></script>
+  <script src="js/automaton.js?v=20261213135918"></script>
+  <script src="js/app.js?v=20261213135918"></script>
 </body>
 </html>

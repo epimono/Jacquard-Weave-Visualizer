@@ -150,3 +150,5 @@ button:disabled:hover { background: #f3f1ec; }
    Everything below the drawing takes that width and wraps instead of widening the card. */
 .unit-card { width: fit-content; max-width: 100%; min-width: min(100%, 420px); }
 .unit-card > :not(.view-head):not(#unitView) { width: 0; min-width: 100%; }
+/* Display and Look sit under the Repeat card, side by side when there is room. */
+.view-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 12px; align-items: start; }

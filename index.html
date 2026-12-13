@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213140323">
+  <link rel="stylesheet" href="css/style.css?v=20261213140527">
 </head>
 <body>
   <header class="topbar">
@@ -112,7 +112,7 @@
 
       <section class="card">
         <h2>Cellular automaton</h2>
-        <p class="hint">A design that designs itself: each generation of cells follows from the ones before it by a simple rule on three neighbours, L, C and R. After L. Taalman, “AutoScarf: The Scarf That Designs Itself”, Bridges 2026.</p>
+        <p class="hint">A design that designs itself: each generation of cells follows from the one before it by a simple rule on the three cells above, L, C and R. After L. Taalman, “AutoScarf: The Scarf That Designs Itself”, Bridges 2026.</p>
         <div class="row">
           <label for="caPreset">Rule</label>
           <select id="caPreset">
@@ -126,14 +126,6 @@
                  title="Elementary cellular automaton rule number 0–255 (Wolfram numbering)">
         </div>
         <div id="caRuleText" class="hint"></div>
-        <div class="row">
-          <label for="caLayout">Layout</label>
-          <select id="caLayout" title="Where a cell's neighbours are: grid = the three cells above it; brick and lock = staggered, with C two rows back">
-            <option value="grid">grid</option>
-            <option value="brick">brick (rows offset)</option>
-            <option value="lock">lock (columns offset)</option>
-          </select>
-        </div>
         <div class="row">
           <label for="caCells">Cells across</label>
           <input type="number" id="caCells" min="3" max="128" value="25">
@@ -466,11 +458,11 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213140323"></script>
-  <script src="js/render.js?v=20261213140323"></script>
-  <script src="js/jacquard.js?v=20261213140323"></script>
-  <script src="js/brocade.js?v=20261213140323"></script>
-  <script src="js/automaton.js?v=20261213140323"></script>
-  <script src="js/app.js?v=20261213140323"></script>
+  <script src="js/core.js?v=20261213140527"></script>
+  <script src="js/render.js?v=20261213140527"></script>
+  <script src="js/jacquard.js?v=20261213140527"></script>
+  <script src="js/brocade.js?v=20261213140527"></script>
+  <script src="js/automaton.js?v=20261213140527"></script>
+  <script src="js/app.js?v=20261213140527"></script>
 </body>
 </html>

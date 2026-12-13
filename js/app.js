@@ -1593,7 +1593,7 @@
 
   var CA = window.WeaveAutomaton;
   var A = {};
-  ['caPreset', 'caRule', 'caRuleText', 'caLayout', 'caCells', 'caGens', 'caStart', 'caReroll', 'caCodeRow', 'caCode',
+  ['caPreset', 'caRule', 'caRuleText', 'caCells', 'caGens', 'caStart', 'caReroll', 'caCodeRow', 'caCode',
    'caEdges', 'caTarget', 'caBlock', 'caStructs', 'caLive', 'caOff', 'caTrim', 'caBind', 'caPreview', 'caApply',
    'caStatus'].forEach(function (id) { A[id] = control(id); });
   var caSeed = 1;
@@ -1628,8 +1628,8 @@
     A.caStructs.querySelector('.ca-off').style.background = toneColor(A.caOff.value);
   }
 
-  function drawCaPreview(rows, layout) {
-    var m = CA.toMatrix(rows, layout, 1), h = m.length, w = h ? m[0].length : 0;
+  function drawCaPreview(rows) {
+    var m = CA.toMatrix(rows, 1), h = m.length, w = h ? m[0].length : 0;
     var cv = A.caPreview;
     if (!w) { cv.hidden = true; return; }
     var scale = Math.max(1, Math.floor(240 / Math.max(w, h)));
@@ -1649,15 +1649,14 @@
 
   function applyAutomaton() {
     caControls();
-    var layout = A.caLayout.value, target = A.caTarget.value;
+    var target = A.caTarget.value;
     var b = target === 'direct' ? 1 : clampInt(A.caBlock.value, 1, 16);
-    var across = layout === 'grid' ? 1 : 2;          // brick and lock cells are 2 threads wide per block
-    var maxCells = Math.max(3, Math.floor(MAX_WIDTH / (across * b)));
+    var maxCells = Math.max(3, Math.floor(MAX_WIDTH / b));
     var cells = clampInt(A.caCells.value, 3, Math.min(CA.MAX_CELLS, maxCells));
     var gens = clampInt(A.caGens.value, 1, Math.max(1, Math.floor(MAX_PICKS / b)));
     A.caCells.value = cells; A.caGens.value = gens;
     var run = CA.run({
-      rule: clampInt(A.caRule.value, 0, 255), layout: layout, cells: cells, generations: gens,
+      rule: clampInt(A.caRule.value, 0, 255), cells: cells, generations: gens,
       start: A.caStart.value, code: A.caCode.value, seed: caSeed, edges: A.caEdges.value
     });
     var rows = run.rows, cyc = run.cycle, trimmed = false;
@@ -1665,8 +1664,8 @@
       rows = rows.slice(cyc.start, cyc.start + cyc.period);
       trimmed = true;
     }
-    drawCaPreview(rows, layout);
-    var cellsM = CA.toMatrix(rows, layout, b, trimmed);
+    drawCaPreview(rows);
+    var cellsM = CA.toMatrix(rows, b);
     var w = cellsM[0].length, h = cellsM.length;
     var note = cyc ? ' Repeats every ' + cyc.period + ' generation' + (cyc.period > 1 ? 's' : '') +
       (cyc.start ? ' after the first ' + cyc.start : '') + (trimmed ? '; weaving one repeat, so it tiles with no seam.' : '.')
@@ -1717,7 +1716,7 @@
   });
   A.caReroll.addEventListener('click', function () { caSeed = (caSeed * 1103515245 + 12345) >>> 0 || 1; applyAutomaton(); });
   A.caApply.addEventListener('click', applyAutomaton);
-  ['caRule', 'caLayout', 'caCells', 'caGens', 'caStart', 'caCode', 'caEdges', 'caTarget', 'caBlock', 'caLive', 'caOff',
+  ['caRule', 'caCells', 'caGens', 'caStart', 'caCode', 'caEdges', 'caTarget', 'caBlock', 'caLive', 'caOff',
    'caTrim', 'caBind'].forEach(function (id) { A[id].addEventListener('change', applyAutomaton); });
   caControls();
 

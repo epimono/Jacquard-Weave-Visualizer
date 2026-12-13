@@ -3,7 +3,7 @@
   'use strict';
   var A = window.WeaveAutomaton;
   var str = function (row) { return row.join(''); };
-  var run = function (o) { return A.run(Object.assign({ rule: 90, layout: 'grid', cells: 7, generations: 4, start: 'single', edges: 'wrap' }, o)); };
+  var run = function (o) { return A.run(Object.assign({ rule: 90, cells: 7, generations: 4, start: 'single', edges: 'wrap' }, o)); };
 
   test('automaton: the four named rules do what their sentences say', function (a) {
     var count = { 90: function (L, C, R) { return L + R === 1; }, 22: function (L, C, R) { return L + C + R === 1; },
@@ -48,38 +48,21 @@
   });
 
   test('automaton: the repeat found is a real repeat', function (a) {
-    ['grid', 'brick', 'lock'].forEach(function (layout) {
-      [90, 22, 150, 105].forEach(function (rule) {
-        var r = run({ layout: layout, rule: rule, cells: 8, generations: 600, start: 'random', seed: 3 });
-        a.ok(r.cycle, layout + ' rule ' + rule + ' repeats within 600');
-        var s = r.cycle.start, p = r.cycle.period;
-        if (layout !== 'grid') a.equal(p % 2, 0, 'staggered period is even');
-        for (var g = s; g + p < r.rows.length && g < s + 3 * p; g++) {
-          a.equal(str(r.rows[g + p]), str(r.rows[g]), layout + ' rule ' + rule + ' generation ' + g);
-        }
-      });
+    [90, 22, 150, 105, 30].forEach(function (rule) {
+      var r = run({ rule: rule, cells: 8, generations: 600, start: 'random', seed: 3 });
+      a.ok(r.cycle, 'rule ' + rule + ' repeats within 600');
+      var s = r.cycle.start, p = r.cycle.period;
+      for (var g = s; g + p < r.rows.length && g < s + 3 * p; g++) {
+        a.equal(str(r.rows[g + p]), str(r.rows[g]), 'rule ' + rule + ' generation ' + g);
+      }
     });
   });
 
-  test('automaton: staggered rows use the two cells below and the cell two rows down', function (a) {
-    var rows = run({ layout: 'brick', cells: 5, generations: 3, start: 'custom', code: '00100' }).rows.map(str);
-    // Odd row: L = (r−1, k), R = (r−1, k+1). Even row: L = (r−1, k−1), R = (r−1, k).
-    a.deepEqual(rows, ['00100', '01100', '01010']);
-    var c = run({ layout: 'brick', rule: 150, cells: 5, generations: 3, start: 'custom', code: '00100' }).rows.map(str);
-    // LCR-odd: generation 2 counts C = generation 0 too.
-    a.deepEqual(c, ['00100', '01100', '01110']);
-  });
-
-  test('automaton: cells become threads (grid, brick, lock)', function (a) {
+  test('automaton: each cell becomes block × block threads', function (a) {
     var rows = [[1, 0], [0, 1]];
-    a.deepEqual(A.toMatrix(rows, 'grid', 2), [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]);
-    // Brick: cells 2 ends wide; odd generations shifted right one end (wrapping).
-    a.deepEqual(A.toMatrix(rows, 'brick', 1), [[1, 1, 0, 0], [1, 0, 0, 1]]);
-    // Lock: columns 2k + p hold generations of parity p, two picks tall; odd columns start one pick down.
-    a.deepEqual(A.toMatrix(rows, 'lock', 1), [[1, 0, 0, 0], [1, 0, 0, 1]]);
-    // As one repeat (cyclic), the pick above the first is the last generation, so the matrix tiles.
-    a.deepEqual(A.toMatrix(rows, 'lock', 1, true), [[1, 0, 0, 1], [1, 0, 0, 1]]);
-    var m = A.toMatrix([[1, 0, 1]], 'brick', 3);
-    a.equal(m.length, 3); a.equal(m[0].length, 18);
+    a.deepEqual(A.toMatrix(rows, 1), rows);
+    a.deepEqual(A.toMatrix(rows, 2), [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]);
+    var m = A.toMatrix([[1, 0, 1]], 3);
+    a.equal(m.length, 3); a.equal(m[0].length, 9);
   });
 })();

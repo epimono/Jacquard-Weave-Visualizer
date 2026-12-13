@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213135918">
+  <link rel="stylesheet" href="css/style.css?v=20261213140323">
 </head>
 <body>
   <header class="topbar">
@@ -12,8 +12,10 @@
     <p class="sub">Each binary code is one weft pick; a 1 lifts that warp end.</p>
   </header>
 
-  <div class="layout">
-    <aside class="controls">
+  <div class="layout" id="layout">
+    <aside class="controls" id="controls">
+      <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-controls="controls" aria-expanded="true"
+              title="Hide the controls to give the views the whole width"><span aria-hidden="true">«</span> <span class="sidebar-toggle-text">Hide controls</span></button>
       <section class="card">
         <h2>Picks</h2>
         <label for="picks" class="hint">Binary codes of 0s and 1s, one per pick, separated by spaces, commas or new lines. Digit k is warp end k, left to right; pick 1 is drawn at the top.</label>
@@ -464,11 +466,11 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213135918"></script>
-  <script src="js/render.js?v=20261213135918"></script>
-  <script src="js/jacquard.js?v=20261213135918"></script>
-  <script src="js/brocade.js?v=20261213135918"></script>
-  <script src="js/automaton.js?v=20261213135918"></script>
-  <script src="js/app.js?v=20261213135918"></script>
+  <script src="js/core.js?v=20261213140323"></script>
+  <script src="js/render.js?v=20261213140323"></script>
+  <script src="js/jacquard.js?v=20261213140323"></script>
+  <script src="js/brocade.js?v=20261213140323"></script>
+  <script src="js/automaton.js?v=20261213140323"></script>
+  <script src="js/app.js?v=20261213140323"></script>
 </body>
 </html>

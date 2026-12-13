@@ -28,6 +28,7 @@ Decided with the user (2026-12-11):
 | Structure feedback | Identify known structures (plain, twill, satin, basket, ribs…) and warn about non-interlacing threads. |
 | Input | **Binary codes only** (0/1), separated by spaces, commas, semicolons or new lines. Changed 2026-12-11 at the user's request: decimal input, the bit-order toggle and the OEIS panel were removed. Old decimal links/files still open (converted). |
 | Platform | Standalone HTML + CSS + plain JS; no build step; GitHub (Pages) friendly. |
+| Layout | Controls in a left column that can be minimised to a narrow strip (choice kept in `localStorage`, key `jacquard-weave.sidebarCollapsed`); Display and Look sit under the Repeat card. Added 2026-12-13. |
 | Export | SVG (each window) and JSON (design). |
 | Visual effects | Added 2026-12-12 at the user's request (all of: light direction, back of cloth, yarn texture, pick spacing, float heat map, weave-region map, hover highlight + cross-section). The hover highlight is not exported; the rest is part of the SVG. A "view from afar" blur was added the same day and removed at the user's request ("doing too much"). |
 | Brand naming | The UI says "Woven vinyl", never the trademark; Chilewich is only the visual reference. |

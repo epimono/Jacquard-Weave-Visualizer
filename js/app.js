@@ -332,15 +332,42 @@
   }
 
   // The window width changes the fitted size: redraw only when it actually changes.
+  function refitRepeat() {
+    if (!current.repeatOpts) return;
+    var cell = fittedRepeatCell();
+    if (cell !== current.repeatOpts.cell) { current.repeatOpts.cell = cell; drawViews(); }
+  }
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () {
-      if (!current.repeatOpts) return;
-      var cell = fittedRepeatCell();
-      if (cell !== current.repeatOpts.cell) { current.repeatOpts.cell = cell; drawViews(); }
-    }, 120);
+    resizeTimer = setTimeout(refitRepeat, 120);
   });
+
+  // ------------------------------------------------------- minimise the controls
+  // The left column folds to a narrow strip; the choice is remembered on this computer.
+
+  var SIDEBAR_KEY = 'jacquard-weave.sidebarCollapsed';
+  var layoutEl = $('layout'), sidebarToggle = $('sidebarToggle');
+  function setSidebar(collapsed, remember) {
+    if (!layoutEl || !sidebarToggle) return;
+    layoutEl.classList.toggle('sidebar-collapsed', collapsed);
+    sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+    sidebarToggle.title = collapsed ? 'Show the controls' : 'Hide the controls to give the views the whole width';
+    sidebarToggle.firstElementChild.textContent = collapsed ? '»' : '«';
+    sidebarToggle.lastElementChild.textContent = collapsed ? 'Show controls' : 'Hide controls';
+    if (remember) {
+      try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) { /* storage off: not remembered */ }
+    }
+    refitRepeat();
+  }
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', function () {
+      setSidebar(!layoutEl.classList.contains('sidebar-collapsed'), true);
+    });
+    var storedSidebar = null;
+    try { storedSidebar = localStorage.getItem(SIDEBAR_KEY); } catch (e) { /* ignore */ }
+    if (storedSidebar === '1') setSidebar(true, false);
+  }
 
   // ------------------------------------------------------- analysis overlays
 

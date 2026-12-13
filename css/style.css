@@ -34,6 +34,18 @@ body { margin: 0; }
   .layout { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* The left column can be minimised to a narrow strip with one button. */
+.sidebar-toggle { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: flex-start;
+  margin-bottom: 12px; color: var(--muted); }
+.layout.sidebar-collapsed { grid-template-columns: 40px minmax(0, 1fr); }
+.layout.sidebar-collapsed .controls > :not(.sidebar-toggle) { display: none; }
+.layout.sidebar-collapsed .sidebar-toggle { writing-mode: vertical-rl; justify-content: flex-start;
+  width: 40px; padding: 10px 0; position: sticky; top: 12px; }
+@media (max-width: 860px) {
+  .layout.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .layout.sidebar-collapsed .sidebar-toggle { writing-mode: horizontal-tb; width: 100%; padding: 6px 10px; position: static; }
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);

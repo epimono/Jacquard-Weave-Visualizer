@@ -1783,6 +1783,8 @@
 
   function oeControls() {
     Q.oeStructs.hidden = Q.oeTarget.value !== 'structures';
+    Q.oeStructs.querySelector('.ca-live').style.background = toneColor(Q.oeLive.value);
+    Q.oeStructs.querySelector('.ca-off').style.background = toneColor(Q.oeOff.value);
     Q.oeBind.parentNode.hidden = Q.oeTarget.value === 'motif';
   }
 

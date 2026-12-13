@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jacquard Weave Visualizer</title>
-  <link rel="stylesheet" href="css/style.css?v=20261213155535">
+  <link rel="stylesheet" href="css/style.css?v=20261213155744">
 </head>
 <body>
   <header class="topbar">
@@ -238,8 +238,8 @@
         <div class="row">
           <label for="oeTarget">Use for</label>
           <select id="oeTarget">
-            <option value="direct">the pick codes directly (1 = warp up)</option>
             <option value="structures">weave structures per bit (jacquard)</option>
+            <option value="direct">the pick codes directly (1 = warp up)</option>
             <option value="motif">the brocade motif (1 = pattern)</option>
           </select>
         </div>
@@ -248,12 +248,14 @@
           <input type="number" id="oeBlock" min="1" max="16" value="4"
                  title="Threads per bit (weave structures and brocade motif)"> threads
         </div>
-        <div id="oeStructs" class="ca-structs">
+        <div id="oeStructs">
           <div class="row">
+            <span class="tone ca-live" aria-hidden="true"></span>
             <label for="oeLive">1</label>
             <select id="oeLive"></select>
           </div>
           <div class="row">
+            <span class="tone ca-off" aria-hidden="true"></span>
             <label for="oeOff">0</label>
             <select id="oeOff"></select>
           </div>
@@ -543,12 +545,12 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=20261213155535"></script>
-  <script src="js/render.js?v=20261213155535"></script>
-  <script src="js/jacquard.js?v=20261213155535"></script>
-  <script src="js/brocade.js?v=20261213155535"></script>
-  <script src="js/automaton.js?v=20261213155535"></script>
-  <script src="js/oeis.js?v=20261213155535"></script>
-  <script src="js/app.js?v=20261213155535"></script>
+  <script src="js/core.js?v=20261213155744"></script>
+  <script src="js/render.js?v=20261213155744"></script>
+  <script src="js/jacquard.js?v=20261213155744"></script>
+  <script src="js/brocade.js?v=20261213155744"></script>
+  <script src="js/automaton.js?v=20261213155744"></script>
+  <script src="js/oeis.js?v=20261213155744"></script>
+  <script src="js/app.js?v=20261213155744"></script>
 </body>
 </html>

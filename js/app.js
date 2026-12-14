@@ -1800,7 +1800,7 @@
 
   var OE = window.WeaveOEIS;
   var Q = {};
-  ['oeSuggest', 'oeId', 'oeGet', 'oeInfo', 'oeTerms', 'oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeTarget', 'oeBlock',
+  ['oeSuggest', 'oeId', 'oeGet', 'oeInfo', 'oeTerms', 'oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeMirror', 'oeTarget', 'oeBlock',
    'oeStructs', 'oeLive', 'oeOff', 'oeBind', 'oePreview', 'oeApply', 'oeStatus'].forEach(function (id) { Q[id] = control(id); });
   fillStructureSelect(Q.oeLive, 'warp-satin5');
   fillStructureSelect(Q.oeOff, 'weft-sateen5');
@@ -1848,7 +1848,7 @@
       setOeInfo(seq.id, seq.name);
       Q.oeTerms.value = seq.terms.split(',').join(', ');
       var sg = OE.SUGGESTIONS.filter(function (x) { return x.id === seq.id; })[0];
-      if (sg) Q.oeLayout.value = sg.layout;
+      if (sg) { Q.oeLayout.value = sg.layout; Q.oeMirror.checked = sg.layout === 'numbers'; }
       Q.oeRule.value = sg ? sg.rule : '';
       Q.oeOffset.value = seq.offset;
       Q.oeFrom.value = 1;
@@ -1902,12 +1902,15 @@
       Q.oePreview.hidden = true;
       return;
     }
-    var t = OE.toRows(terms, Q.oeLayout.value, Math.floor(MAX_WIDTH / b));
-    drawOePreview(t.rows);
-    var res = applyCells(CA.toMatrix(t.rows, b), { target: target, live: Q.oeLive.value, off: Q.oeOff.value,
+    // Mirrored: each row runs on into its own reverse (sharing the middle end), 2w − 1 wide.
+    var mirror = Q.oeMirror.checked, maxBits = Math.floor(MAX_WIDTH / b);
+    var t = OE.toRows(terms, Q.oeLayout.value, mirror ? Math.floor((maxBits + 1) / 2) : maxBits);
+    var rows = mirror ? t.rows.map(function (r) { return r.concat(r.slice(0, -1).reverse()); }) : t.rows;
+    drawOePreview(rows);
+    var res = applyCells(CA.toMatrix(rows, b), { target: target, live: Q.oeLive.value, off: Q.oeOff.value,
       bind: Q.oeBind.checked, label: 'Sequence: added' });
     var notes = [];
-    notes.push(terms.length + ' term' + (terms.length === 1 ? '' : 's') + ' (from term ' + from + '), ' + t.width + ' bits wide');
+    notes.push(terms.length + ' term' + (terms.length === 1 ? '' : 's') + ' (from term ' + from + '), ' + t.width + ' bits wide' + (mirror ? ', mirrored to ' + rows[0].length : ''));
     if (t.truncated) notes.push(t.truncated + ' term(s) longer than ' + t.width + ' bits keep only their lowest bits');
     if (p.negatives) notes.push(p.negatives + ' negative term(s) used without their sign');
     if (ext) {
@@ -1926,7 +1929,7 @@
   Q.oeId.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fetchSequence(Q.oeId.value); } });
   Q.oeApply.addEventListener('click', applySequence);
   Q.oeTerms.addEventListener('change', function () { setOeInfo('', ''); applySequence(); });
-  ['oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeTarget', 'oeBlock', 'oeLive', 'oeOff', 'oeBind'].forEach(function (id) {
+  ['oeRule', 'oeOffset', 'oeFrom', 'oeCount', 'oeLayout', 'oeMirror', 'oeTarget', 'oeBlock', 'oeLive', 'oeOff', 'oeBind'].forEach(function (id) {
     Q[id].addEventListener('change', applySequence);
   });
   oeControls();

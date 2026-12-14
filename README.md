@@ -19,6 +19,7 @@ The controls are cards in the left column. Picks and File start open; the others
   - Get a sequence from [oeis.org](https://oeis.org) by its A-number, choose one of the suggestions, or paste terms.
   - Suggestions include Sierpiński's triangle, cellular automaton rules, Fibonacci and the primes.
   - A recurrence such as `a(n-1) + a(n-2)` or `nextprime(a(n-1))` calculates more terms than oeis.org gives, and checks the ones you have.
+  - *Mirror into a symmetric motif* runs each row on into its own reverse, so the design is symmetric left to right.
 - **Pattern weft (brocade):** an extra pattern weft that floats over the ground to make a figure.
 - **Display:**
   - *Material:* the repeat style is silk (the default) or woven vinyl, with yarn texture, strip width and uneven pick spacing.

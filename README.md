@@ -35,6 +35,10 @@ The image, cellular automaton and OEIS cards can each make a design in three way
 
 The Unit view also maps float lengths and weave regions, and shows any pick or end from the side.
 
+## Cross-stitch
+
+A companion page, [`cross-stitch/`](cross-stitch/) (live at <https://epimono.github.io/Jacquard-Weave-Visualizer/cross-stitch/>), does the same for cross stitch: type or paint a chart of letters (A–P, one per thread colour; `.` is bare fabric), see it stitched on Aida and tiled, and read the thread key with lengths and skeins. Charts can also come from an image (k-means colours, optional dither), the cellular automaton or an OEIS sequence, which it shares with the weave app.
+
 ## Run, test, deploy
 
 - **Run:** open `index.html` in a browser. It is plain HTML, CSS and JavaScript, with no build step. Only the OEIS card uses the network, and only when you ask it to fetch a sequence.

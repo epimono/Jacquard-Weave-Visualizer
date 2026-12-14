@@ -7,7 +7,7 @@
 set -e
 cd "$(dirname "$0")/.."
 stamp="${1:-$(date -u +%Y%m%d%H%M%S)}"
-for f in index.html tests/index.html; do
+for f in index.html tests/index.html cross-stitch/index.html; do
   # src="js/app.js" or src="js/app.js?v=…" → src="js/app.js?v=<stamp>"; URLs with ":" are left alone.
   perl -pi -e 's{\b(src|href)="([^":?]+\.(?:js|css))(?:\?v=\d+)?"}{$1="$2?v='"$stamp"'"}g' "$f"
 done

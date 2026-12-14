@@ -2,7 +2,7 @@
 # Re-stamp the asset links whenever a commit changes a script, stylesheet or page,
 # so GitHub Pages visitors never mix a new page with old cached scripts.
 # Enabled per clone with:  git config core.hooksPath .githooks
-if git diff --cached --name-only | grep -Eq '^(js/|css/|tests/.*\.js$|index\.html$|tests/index\.html$)'; then
+if git diff --cached --name-only | grep -Eq '^(js/|css/|cross-stitch/|tests/.*\.js$|index\.html$|tests/index\.html$)'; then
   tools/stamp-version.sh >/dev/null
-  git add index.html tests/index.html
+  git add index.html tests/index.html cross-stitch/index.html
 fi

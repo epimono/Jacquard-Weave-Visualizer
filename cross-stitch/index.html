@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Stitch Visualizer</title>
+  <meta name="description" content="Design cross-stitch charts: paint or type a chart, see it stitched on Aida, and make charts from images, cellular automata and OEIS sequences.">
+  <link rel="stylesheet" href="../css/style.css?v=20261214175114">
+  <link rel="stylesheet" href="css/cross-stitch.css?v=20261214175114">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Cross-Stitch Visualizer</h1>
+    <p class="sub">Each letter is one cross stitch in that thread colour; a dot is bare fabric. <a href="../">Jacquard Weave Visualizer →</a></p>
+  </header>
+
+  <div class="layout" id="layout">
+    <aside class="controls" id="controls">
+      <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-controls="controls" aria-expanded="true"
+              title="Hide the controls to give the views the whole width"><span aria-hidden="true">«</span> <span class="sidebar-toggle-text">Hide controls</span></button>
+
+      <section class="card">
+        <h2>Chart</h2>
+        <label for="chartText" class="hint">One row per line, top row first. A–P is a stitch in that colour, “.” is bare fabric, and a number repeats the next character (3.2A3. = ...AA...).</label>
+        <textarea id="chartText" rows="9" spellcheck="false" class="codes"></textarea>
+        <div class="row">
+          <label for="chartW">Width</label>
+          <input type="number" id="chartW" min="1" max="400" value="13">
+          <label for="chartH">Height</label>
+          <input type="number" id="chartH" min="1" max="400" value="11">
+          <span class="hint">stitches</span>
+        </div>
+        <div class="row">
+          <label for="example">Example</label>
+          <select id="example">
+            <option value="">— choose —</option>
+          </select>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="flipH" title="Mirror left to right">⇋ Flip</button>
+          <button type="button" id="flipV" title="Mirror top to bottom">⇵ Flip</button>
+          <button type="button" id="rotate" title="Turn a quarter clockwise">↻ Turn</button>
+          <button type="button" id="trim" title="Remove bare rows and columns at the edges">Trim</button>
+          <button type="button" id="addMargin" title="Add one stitch of bare fabric on every side">+ margin</button>
+          <button type="button" id="clear" title="Make every cell bare fabric">Clear</button>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Threads</h2>
+        <p class="hint">One thread colour per letter. Click a swatch to change it; the name is yours to set.</p>
+        <div id="paletteList" class="palette-list"></div>
+        <div class="row buttons">
+          <button type="button" id="addColor">+ colour</button>
+          <button type="button" id="dropUnused" title="Remove colours with no stitches">Remove unused</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Image → cross stitch</h2>
+        <p class="hint">Turns a picture into a chart with a few thread colours. The image stays on your computer.</p>
+        <div class="row buttons">
+          <label class="button" for="imgFile">Choose image…</label>
+          <input type="file" id="imgFile" accept="image/*" hidden>
+          <button type="button" id="imgSample">Use sample</button>
+        </div>
+        <canvas id="imgPreview" class="img-preview" width="1" height="1" hidden title="The chart this image makes"></canvas>
+        <div class="row">
+          <label for="imgW">Width</label>
+          <input type="number" id="imgW" min="8" max="400" value="60">
+          <label for="imgH">Height</label>
+          <input type="number" id="imgH" min="8" max="400" value="60">
+          <label class="check"><input type="checkbox" id="imgAspect" checked> keep shape</label>
+        </div>
+        <div class="row">
+          <label for="imgColors">Colours</label>
+          <input type="number" id="imgColors" min="2" max="16" value="8">
+          <label class="check"><input type="checkbox" id="imgDither"> dither</label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="imgBackground"> background as bare fabric</label>
+          <label class="check"><input type="checkbox" id="imgCleanup" checked> remove lone stitches</label>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="imgApply" disabled>Make chart</button>
+        </div>
+        <div id="imgStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Cellular automaton</h2>
+        <p class="hint">A pattern that designs itself: each row of cells follows from the row above by a rule on the three cells above it, L, C and R. After L. Taalman, “AutoScarf: The Scarf That Designs Itself”, Bridges 2026.</p>
+        <div class="row">
+          <label for="caPreset">Rule</label>
+          <select id="caPreset">
+            <option value="90">LR-different (rule 90)</option>
+            <option value="22">LCR-one (rule 22)</option>
+            <option value="150">LCR-odd (rule 150)</option>
+            <option value="105">LCR-even (rule 105)</option>
+            <option value="30">rule 30</option>
+            <option value="">other rule number…</option>
+          </select>
+          <input type="number" id="caRule" min="0" max="255" value="90" aria-label="Rule number">
+        </div>
+        <div class="row">
+          <label for="caCells">Cells</label>
+          <input type="number" id="caCells" min="3" max="200" value="41">
+          <label for="caGens">Rows</label>
+          <input type="number" id="caGens" min="1" max="400" value="40">
+        </div>
+        <div class="row">
+          <label for="caStart">First row</label>
+          <select id="caStart">
+            <option value="single">one live cell</option>
+            <option value="symmetric">random, symmetric</option>
+            <option value="random">random</option>
+          </select>
+          <label for="caSeed">seed</label>
+          <input type="number" id="caSeed" min="1" max="99999" value="1">
+        </div>
+        <div class="row">
+          <label for="caEdges">Edges</label>
+          <select id="caEdges">
+            <option value="wrap">wrap around</option>
+            <option value="off">dead beyond the edge</option>
+          </select>
+          <label for="caBlock">Cell</label>
+          <select id="caBlock">
+            <option value="1">1 stitch</option>
+            <option value="2">2 × 2</option>
+            <option value="3">3 × 3</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="caDead"> dead cells stitched in B</label>
+          <label class="check"><input type="checkbox" id="caCycle"> only the repeating part</label>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="caApply">Make chart</button>
+        </div>
+        <div id="caStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>OEIS sequence</h2>
+        <p class="hint">Each term of an integer sequence is one row, written in binary; a 1 is a stitch in A. Terms come from <a href="https://oeis.org" target="_blank" rel="noopener">oeis.org</a> only when you press Get.</p>
+        <div class="row">
+          <label for="oeSuggest">Suggestion</label>
+          <select id="oeSuggest"><option value="">— choose —</option></select>
+        </div>
+        <div class="row">
+          <label for="oeId">A-number</label>
+          <input type="search" id="oeId" placeholder="A001317" spellcheck="false">
+          <button type="button" id="oeGet">Get</button>
+        </div>
+        <label for="oeTerms" class="hint">Terms</label>
+        <textarea id="oeTerms" rows="3" spellcheck="false"></textarea>
+        <div class="row">
+          <label for="oeRule">Recurrence</label>
+          <input type="text" id="oeRule" class="oe-rule" placeholder="a(n-1) xor (a(n-1) << 1)" spellcheck="false">
+        </div>
+        <div class="row">
+          <label for="oeCount">Rows</label>
+          <input type="number" id="oeCount" min="1" max="400" value="32">
+          <label for="oeLayout">Bits</label>
+          <select id="oeLayout">
+            <option value="numbers">as written</option>
+            <option value="centre">centred</option>
+            <option value="mirror">mirrored</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="oeMirror"> mirror into a symmetric motif</label>
+          <label class="check"><input type="checkbox" id="oeDead"> 0 bits stitched in B</label>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="oeApply">Make chart</button>
+        </div>
+        <div id="oeStatus" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card display-card">
+        <h2>Display</h2>
+        <h3>Fabric</h3>
+        <div class="row">
+          <label for="fabricType">Fabric</label>
+          <select id="fabricType"></select>
+        </div>
+        <div class="row">
+          <label>Colour</label>
+          <span id="fabricSwatches" class="swatches fabric-swatches"></span>
+          <input type="color" id="fabricColor" value="#f7f3e8" aria-label="Fabric colour">
+        </div>
+        <div class="row">
+          <label for="strands">Strands</label>
+          <select id="strands">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+          </select>
+          <span class="hint">of six, for the look and the thread estimate</span>
+        </div>
+        <h3>Stitched</h3>
+        <div class="row">
+          <label for="stitchStyle">Stitch</label>
+          <select id="stitchStyle">
+            <option value="full">full cross</option>
+            <option value="half">half stitch (/)</option>
+          </select>
+          <label class="check"><input type="checkbox" id="holes" checked> fabric holes</label>
+        </div>
+        <div class="row">
+          <label for="stitchCell">Stitch size</label>
+          <input type="range" id="stitchCell" min="3" max="40" value="18">
+          <span id="stitchCellOut" class="hint">18 px</span>
+        </div>
+        <div class="row">
+          <label for="tileX">Repeat</label>
+          <input type="number" id="tileX" min="1" max="12" value="1" aria-label="Repeats across">
+          <span class="hint">×</span>
+          <input type="number" id="tileY" min="1" max="12" value="1" aria-label="Repeats down">
+        </div>
+        <h3>Chart</h3>
+        <div class="row">
+          <label for="chartMode">Show</label>
+          <select id="chartMode">
+            <option value="both">colours and symbols</option>
+            <option value="color">colours</option>
+            <option value="symbol">symbols (for printing)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="chartCell">Square size</label>
+          <input type="range" id="chartCell" min="6" max="32" value="18">
+          <span id="chartCellOut" class="hint">18 px</span>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="bold10" checked> bold line every 10</label>
+          <label class="check"><input type="checkbox" id="centreMarks" checked> centre marks</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>File</h2>
+        <div class="row buttons">
+          <button type="button" id="saveJson">Save design (.json)</button>
+          <label class="button" for="openJson">Open design…</label>
+          <input type="file" id="openJson" accept=".json,application/json" hidden>
+        </div>
+        <div class="row buttons">
+          <button type="button" id="exportChart">Chart SVG</button>
+          <button type="button" id="exportStitched">Stitched SVG</button>
+          <button type="button" id="exportPng">Stitched PNG</button>
+          <button type="button" id="print">Print chart</button>
+        </div>
+        <p class="hint">The page link keeps the whole design.</p>
+      </section>
+    </aside>
+
+    <main class="views">
+      <section class="card chart-card">
+        <div class="view-head">
+          <h2>Chart</h2>
+          <span class="history">
+            <button type="button" id="undo" title="Undo (⌘Z / Ctrl+Z)" disabled><span>↶</span> Undo</button>
+            <button type="button" id="redo" title="Redo (⇧⌘Z / Ctrl+Y)" disabled><span>↷</span> Redo</button>
+          </span>
+        </div>
+        <div class="toolbar">
+          <span class="tools" role="radiogroup" aria-label="Tool">
+            <button type="button" class="tool active" data-tool="pencil" title="Stitch one square (drag to paint)">✎ Stitch</button>
+            <button type="button" class="tool" data-tool="fill" title="Fill the connected area of one colour">◍ Fill</button>
+            <button type="button" class="tool" data-tool="pick" title="Take the colour of a square">⊙ Pick</button>
+          </span>
+          <label for="mirror" class="hint">Mirror</label>
+          <select id="mirror">
+            <option value="none">off</option>
+            <option value="h">left ↔ right</option>
+            <option value="v">top ↕ bottom</option>
+            <option value="both">four ways</option>
+          </select>
+        </div>
+        <div id="brush" class="brush" role="radiogroup" aria-label="Thread colour"></div>
+        <div id="chartView" class="canvas" aria-label="Chart: click or drag to stitch"></div>
+        <p class="hint">Alt-click (Option-click) removes a stitch. The red marks show the centre, where stitching usually starts.</p>
+      </section>
+
+      <section class="card">
+        <div class="view-head">
+          <h2>Stitched</h2>
+          <span id="sizeNote" class="hint"></span>
+        </div>
+        <div id="stitchedView" class="canvas"></div>
+      </section>
+
+      <section class="card key-card">
+        <div class="view-head"><h2>Thread key</h2><span id="totalNote" class="hint"></span></div>
+        <table class="key">
+          <thead><tr><th></th><th>Symbol</th><th>Thread</th><th class="num">Stitches</th><th class="num">Length</th><th class="num">Skeins</th></tr></thead>
+          <tbody id="keyBody"></tbody>
+        </table>
+        <p class="hint">Lengths are estimates: two diagonals on the front and two sides on the back per stitch, plus 20 % for starting and ending, from 8 m skeins of six strands.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/automaton.js?v=20261214175114"></script>
+  <script src="../js/oeis.js?v=20261214175114"></script>
+  <script src="js/stitch-core.js?v=20261214175114"></script>
+  <script src="js/stitch-render.js?v=20261214175114"></script>
+  <script src="js/stitch-app.js?v=20261214175114"></script>
+</body>
+</html>

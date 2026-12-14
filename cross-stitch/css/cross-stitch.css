@@ -1,0 +1,48 @@
+/* Cross-stitch additions on top of ../css/style.css (shared with the weave app). */
+:root { --accent: #a2343f; }
+.sub a { color: var(--accent); text-decoration: none; margin-left: 8px; }
+.sub a:hover { text-decoration: underline; }
+
+.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.tools { display: inline-flex; gap: 4px; margin-right: 8px; }
+.tool.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tool.active:hover { background: #8a2b35; }
+
+.brush { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.brush button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 3px; font-size: 0.8rem; }
+.brush button .sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.2);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+.brush button.active { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); background: #fff; }
+.brush button.eraser .sw { background: repeating-linear-gradient(45deg, #fff 0 4px, #eee 4px 8px); color: #888; }
+
+#chartView svg { cursor: crosshair; touch-action: none; user-select: none; }
+#chartView, #stitchedView { max-height: 75vh; }
+#stitchedView { background: #ebe7de; }
+
+.palette-list { display: flex; flex-direction: column; gap: 4px; }
+.palette-row { display: flex; align-items: center; gap: 6px; }
+.palette-row .letter { width: 14px; font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+.palette-row .sym { width: 16px; text-align: center; }
+.palette-row input[type=text] { font-family: inherit; padding: 3px 6px; }
+.palette-row .count { color: var(--muted); font-size: 0.75rem; min-width: 34px; text-align: right; }
+.palette-row button { padding: 2px 7px; }
+.fabric-swatches button { width: 24px; height: 24px; padding: 0; border-radius: 4px; border: 1px solid rgba(0,0,0,0.2); }
+
+.key { border-collapse: collapse; font-size: 0.85rem; width: 100%; max-width: 640px; }
+.key th, .key td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.key th { color: var(--muted); font-weight: 500; font-size: 0.78rem; }
+.key .num { text-align: right; font-variant-numeric: tabular-nums; }
+.key .sw { display: inline-block; width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); vertical-align: middle; }
+.key .sym { font-size: 1rem; text-align: center; }
+.key tfoot td { font-weight: 600; border-bottom: none; }
+
+/* Printing: the chart (symbols as shown) and the key, nothing else. */
+@media print {
+  body { height: auto !important; overflow: visible !important; display: block !important; background: #fff; }
+  .controls, .toolbar, .brush, .history, .chart-card > .hint, .key-card > .hint { display: none !important; }
+  .layout { display: block !important; padding: 0; }
+  .views { overflow: visible !important; }
+  .card { border: none; padding: 0; break-inside: avoid; }
+  .canvas { max-height: none !important; overflow: visible !important; border: none; background: none !important; padding: 0; }
+  .card:has(#stitchedView) { display: none; }
+}

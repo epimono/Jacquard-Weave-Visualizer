@@ -610,12 +610,29 @@
       .catch(function (e) { setMessages([{ type: 'error', text: 'Could not open ' + f.name + ': ' + e.message + '.' }]); });
     this.value = '';
   });
-  $('exportChart').addEventListener('click', function () {
-    download('cross-stitch-chart.svg', R.chartSVG(state.grid, state.palette, { cell: state.chartCell, mode: state.chartMode, bold: state.bold ? 10 : 0, numbers: state.bold, centre: state.centre }), 'image/svg+xml');
-  });
-  $('exportStitched').addEventListener('click', function () { download('cross-stitch.svg', stitchedMarkup(), 'image/svg+xml'); });
+  /** The thread key for SVG exports (colours in use only), as StitchRender.withKey wants it. */
+  function exportKey() {
+    var counts = C.counts(state.grid, state.palette.length), f = fabricInfo(), rows = [], tn = 0, tm = 0, ts = 0;
+    var w = C.width(state.grid), h = state.grid.length, sz = C.finishedSize(w, h, f.count);
+    state.palette.forEach(function (p, i) {
+      if (!counts[i]) return;
+      var est = C.flossEstimate(counts[i], f.count, state.strands), sk = Math.max(1, Math.ceil(est.skeins - 1e-9));
+      tn += counts[i]; tm += est.metres; ts += sk;
+      rows.push({ hex: p.hex, symbol: C.SYMBOLS[i], ink: C.luminance(p.hex) > 0.35 ? '#1d1d1f' : '#ffffff', letter: C.LETTERS[i],
+        name: p.name || p.hex, stitches: counts[i], length: fmt(est.metres, est.metres < 1 ? 2 : 1) + ' m', skeins: sk });
+    });
+    return { title: 'Thread key', rows: rows, total: { stitches: tn, length: fmt(tm) + ' m', skeins: ts },
+      note: [w + ' × ' + h + ' stitches · ' + fmt(sz.inW) + ' × ' + fmt(sz.inH) + ' in (' + fmt(sz.cmW) + ' × ' + fmt(sz.cmH) + ' cm) on ' + f.name,
+        state.strands + ' strands · lengths are estimates, from 8 m skeins of six strands'] };
+  }
+  function chartExport() {
+    return R.withKey(R.chartSVG(state.grid, state.palette, { cell: state.chartCell, mode: state.chartMode, bold: state.bold ? 10 : 0, numbers: state.bold, centre: state.centre }), exportKey());
+  }
+  function stitchedExport() { return R.withKey(stitchedMarkup(), exportKey()); }
+  $('exportChart').addEventListener('click', function () { download('cross-stitch-chart.svg', chartExport(), 'image/svg+xml'); });
+  $('exportStitched').addEventListener('click', function () { download('cross-stitch.svg', stitchedExport(), 'image/svg+xml'); });
   $('exportPng').addEventListener('click', function () {
-    var svg = stitchedMarkup(), im = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    var svg = stitchedExport(), im = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     im.onload = function () {
       var cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
       cv.getContext('2d').drawImage(im, 0, 0);
@@ -624,7 +641,32 @@
     };
     im.src = url;
   });
-  $('print').addEventListener('click', function () { window.print(); });
+  // Printing (and "Save as PDF"): the page prints only #printArea, which holds the
+  // chart with its thread key (the same picture as Chart SVG), in colour, scaled to
+  // fit one sheet. It is filled just before printing, from the button, ⌘P or the
+  // browser's menu (beforeprint). Printing from the page itself works in every
+  // browser; Safari prints a hidden frame as a blank page.
+  function fillPrintArea() {
+    var area = $('printArea');
+    if (!area) {
+      area = document.createElement('div');
+      area.id = 'printArea';
+      document.body.appendChild(area);
+    }
+    area.innerHTML = chartExport();
+    // One sheet whatever the paper and the browser's print scaling: the picture is
+    // printed at the full page width, so a tall picture gets white space at its sides
+    // until it is no taller than 1.25 × its width (A4 and US Letter, less margins,
+    // are both a little taller than that). No physical units: browsers differ in how
+    // they map them when printing.
+    var svg = area.firstChild, w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+    var W = Math.max(w, h / 1.25);
+    svg.setAttribute('viewBox', (-(W - w) / 2).toFixed(1) + ' 0 ' + W.toFixed(1) + ' ' + h);
+    svg.setAttribute('width', W.toFixed(1));
+  }
+  window.addEventListener('beforeprint', fillPrintArea);
+  window.addEventListener('afterprint', function () { var a = $('printArea'); if (a) a.innerHTML = ''; });
+  $('print').addEventListener('click', function () { fillPrintArea(); window.print(); });
 
   // ------------------------------------------------------------ layout: sidebar and folding cards
   var layout = $('layout'), toggle = $('sidebarToggle'), KEY = 'cross-stitch.sidebarCollapsed';
@@ -660,5 +702,5 @@
   updateHistoryButtons();
   if (!loaded) saveHash();
 
-  window.StitchApp = { state: state, ui: ui, undo: undo, redo: redo, design: design, loadDesign: loadDesign, colorName: colorName };
+  window.StitchApp = { chartExport: chartExport, stitchedExport: stitchedExport, fillPrintArea: fillPrintArea, state: state, ui: ui, undo: undo, redo: redo, design: design, loadDesign: loadDesign, colorName: colorName };
 })();

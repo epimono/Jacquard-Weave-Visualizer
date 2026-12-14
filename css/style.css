@@ -22,6 +22,8 @@ body { margin: 0; }
 .topbar { padding: 14px 20px 6px; }
 .topbar h1 { margin: 0; font-size: 1.25rem; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.sub a { color: var(--accent); text-decoration: none; margin-left: 8px; }
+.sub a:hover { text-decoration: underline; }
 
 .layout {
   display: grid;
